@@ -1,0 +1,2916 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Trevini Patsala — Fee Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+:root {
+  --bg:       #0d1420;
+  --surface:  #16202e;
+  --glass:    rgba(255,255,255,0.035);
+  --glass2:   rgba(255,255,255,0.065);
+  --border:   rgba(255,255,255,0.08);
+  --border2:  rgba(255,255,255,0.13);
+  --gold:     #f5a623;
+  --gold2:    #e09215;
+  --green:    #2dd4a0;
+  --red:      #f16b6b;
+  --orange:   #f5a623;
+  --blue:     #5b8af5;
+  --purple:   #9b7ff4;
+  --accent:   #5b8af5;
+  --text:     #edf1f9;
+  --muted:    rgba(237,241,249,0.48);
+  --muted2:   rgba(237,241,249,0.26);
+  --shadow:   0 4px 24px rgba(0,0,0,0.32);
+  --glow:     0 0 0 transparent;
+  --radius:   14px;
+}
+/* ── LIGHT MODE ── */
+body.light {
+  --bg:      #f2f5fb;
+  --surface: #ffffff;
+  --glass:   rgba(0,0,0,0.025);
+  --glass2:  rgba(0,0,0,0.05);
+  --border:  rgba(0,0,0,0.07);
+  --border2: rgba(0,0,0,0.12);
+  --gold:    #d4861a;
+  --gold2:   #b8720f;
+  --green:   #0fa875;
+  --red:     #e03b3b;
+  --orange:  #d4861a;
+  --blue:    #3b6ee0;
+  --purple:  #6c4fd4;
+  --accent:  #3b6ee0;
+  --text:    #0f1929;
+  --muted:   rgba(15,25,41,0.5);
+  --muted2:  rgba(15,25,41,0.3);
+  --shadow:  0 2px 16px rgba(0,0,0,0.08);
+  --glow:    0 0 0 transparent;
+}
+body.light::before { background: none; }
+body.light .topbar { background: rgba(255,255,255,0.94); border-bottom-color: rgba(0,0,0,0.07); }
+body.light .bottom-nav { background: rgba(255,255,255,0.97); border-top-color: rgba(0,0,0,0.07); }
+body.light .form-group select option { background:#fff; color:#0f1929; }
+body.light .role-tabs { background: rgba(0,0,0,0.04); }
+body.light .receipt-body { background:#fff; }
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background .3s ease, color .3s ease;
+}
+body::before { display: none; }
+h1,h2,h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+/* SCREENS */
+.screen { display:none; min-height:100vh; flex-direction:column; position:relative; z-index:1; }
+.screen.active { display:flex; }
+
+/* LOGIN */
+#loginScreen { align-items:center; justify-content:center; padding:24px; }
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 24px;
+  padding: 36px 28px 32px;
+  width: 100%; max-width: 390px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.28);
+  animation: fadeSlideUp .4s ease;
+}
+.login-card::before { display:none; }
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo .logo-icon {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-radius: 18px;
+  display: inline-flex; align-items:center; justify-content:center;
+  font-size: 28px; margin-bottom: 14px;
+  box-shadow: 0 4px 16px rgba(245,166,35,0.28);
+}
+.login-logo h1 { font-size: 22px; font-weight: 800; color: var(--text); letter-spacing: -.4px; margin-bottom: 4px; }
+.login-logo p { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }
+.role-tabs {
+  display: flex;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px; margin-bottom: 22px;
+}
+.role-tab {
+  flex:1; padding:10px; text-align:center; border-radius: 9px;
+  cursor: pointer; font-weight: 700; font-size: 13px;
+  color: var(--muted); transition: all .2s ease; letter-spacing: .3px;
+}
+.role-tab.active {
+  background: var(--surface);
+  color: var(--text); border: 1px solid var(--border2);
+  box-shadow: 0 1px 6px rgba(0,0,0,0.18);
+}
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block; font-size: 11px; font-weight: 700; color: var(--muted);
+  margin-bottom: 7px; letter-spacing: .6px; text-transform: uppercase;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 12px 15px;
+  background: var(--glass); border: 1px solid var(--border2);
+  border-radius: 10px; font-size: 14px;
+  font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text);
+  outline: none; transition: all .2s ease;
+}
+.form-group input::placeholder, .form-group textarea::placeholder { color: var(--muted2); }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--accent);
+  background: rgba(91,138,245,0.06);
+  box-shadow: 0 0 0 3px rgba(91,138,245,0.12);
+}
+.form-group input[readonly] { color: var(--muted); cursor: default; }
+.form-group select { cursor: pointer; }
+.form-group select option { background: var(--surface); color: var(--text); }
+.form-group textarea { resize: none; }
+.btn-primary {
+  width: 100%; padding: 13px;
+  background: var(--gold);
+  color: #fff; border: none; border-radius: 11px;
+  font-size: 15px; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif;
+  cursor: pointer; transition: all .18s ease; letter-spacing: .2px;
+  box-shadow: 0 2px 12px rgba(245,166,35,0.25);
+}
+.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); filter: brightness(0.96); }
+.btn-accent { background: #f97316; box-shadow: 0 2px 12px rgba(249,115,22,0.25); color: #fff; }
+.btn-green { background: #22c55e; box-shadow: 0 2px 12px rgba(34,197,94,0.25); color: #fff; }
+.btn-blue { background: var(--accent); box-shadow: 0 2px 12px rgba(91,138,245,0.25); color: #fff; }
+.btn-purple { background: #8b5cf6; box-shadow: 0 2px 12px rgba(139,92,246,0.25); color: #fff; }
+.error-msg {
+  color: var(--red); font-size: 12px; margin-top: 10px; text-align: center;
+  padding: 8px 12px; background: rgba(241,107,107,0.08); border-radius: 8px; min-height: 10px;
+}
+.demo-hint { text-align: center; font-size: 11px; color: var(--muted2); margin-top: 16px; line-height: 1.7; }
+
+/* TOPBAR */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 13px 18px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top:0; z-index:100;
+}
+.topbar-brand { display:flex; align-items:center; gap:10px; }
+.topbar-icon {
+  width: 36px; height: 36px;
+  background: var(--gold);
+  border-radius: 10px; display:flex; align-items:center; justify-content:center; font-size: 17px;
+}
+.topbar h2 { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -.2px; }
+.topbar-sub { font-size: 11px; color: var(--muted); margin-top: 1px; font-weight: 500; }
+.topbar-right { display:flex; gap:8px; align-items:center; }
+.icon-btn {
+  background: var(--glass2); border: 1px solid var(--border);
+  color: var(--muted); width: 36px; height: 36px; border-radius: 10px;
+  font-size: 16px; cursor: pointer;
+  display: flex; align-items:center; justify-content:center; transition: all .15s ease;
+}
+.icon-btn:hover { background: var(--glass2); border-color: var(--border2); color: var(--text); }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; position: fixed; bottom:0; left:0; right:0; z-index:99;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.nav-item {
+  flex:1; padding:10px 0 8px; text-align:center; cursor:pointer;
+  transition: all .2s ease; color: var(--muted);
+  font-size: 10px; font-weight: 600; letter-spacing: .3px;
+  text-transform: uppercase; position: relative;
+}
+.nav-icon { font-size: 20px; display:block; margin-bottom: 3px; transition: transform .18s ease; }
+.nav-item.active { color: var(--gold); }
+.nav-item.active .nav-icon { transform: scale(1.15); }
+.nav-item.active::after {
+  content: ''; position: absolute; top: 0; left: 50%;
+  transform: translateX(-50%); width: 24px; height: 2px;
+  background: var(--gold); border-radius: 0 0 3px 3px;
+}
+
+/* CONTENT */
+.content { flex:1; padding:16px; padding-bottom:88px; overflow-y:auto; }
+
+/* STATS GRID */
+.stat-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+.stat-card {
+  background: var(--glass); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 15px; position: relative; overflow: hidden;
+  transition: transform .18s ease;
+}
+.stat-card:hover { transform: translateY(-1px); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: var(--accent-color, var(--gold));
+}
+.stat-card.gold  { --accent-color: var(--gold); }
+.stat-card.green { --accent-color: var(--green); }
+.stat-card.orange{ --accent-color: var(--orange); }
+.stat-card.red   { --accent-color: var(--red); }
+.stat-card.blue  { --accent-color: var(--blue); }
+.stat-card.purple{ --accent-color: var(--purple); }
+.stat-icon { font-size: 20px; margin-bottom: 9px; display: block; }
+.stat-label { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 4px; }
+.stat-value { font-size: 22px; font-weight: 800; color: var(--accent-color, var(--gold)); }
+
+/* SECTION TITLES */
+.section-title {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  letter-spacing: .8px; text-transform: uppercase; margin: 20px 0 10px;
+  display: flex; align-items:center; gap:8px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* STUDENT CARDS */
+.student-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 13px; padding: 13px 14px; margin-bottom: 8px;
+  display: flex; align-items:center; gap:11px;
+  transition: all .18s ease; animation: fadeSlideUp .3s ease both;
+}
+.student-card:hover { border-color: var(--border2); background: var(--glass2); }
+.student-avatar {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--gold);
+  color: #fff; display: flex; align-items:center; justify-content:center;
+  font-size: 17px; font-weight: 800;
+  flex-shrink: 0; overflow: hidden;
+}
+.student-info { flex:1; min-width:0; }
+.student-name { font-weight: 700; font-size: 14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color: var(--text); }
+.student-id { font-size: 11px; color: var(--muted); font-weight: 500; margin-top:2px; }
+.student-fee { font-size: 12px; margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+
+/* BADGES */
+.badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.badge-paid    { background: rgba(45,212,160,0.12); color: var(--green); }
+.badge-due     { background: rgba(245,166,35,0.12); color: var(--orange); }
+.badge-overdue { background: rgba(241,107,107,0.12); color: var(--red); }
+.badge-partial { background: rgba(91,138,245,0.12); color: var(--blue); }
+
+/* PARTIAL PAYMENT PROGRESS BAR */
+.partial-info {
+  background: rgba(91,138,245,0.07); border: 1px solid rgba(91,138,245,0.18);
+  border-radius: 10px; padding: 11px 13px; margin-bottom: 14px;
+}
+.partial-info-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; font-size:12px; }
+.partial-info-row .pi-label { color:var(--muted); font-weight:500; }
+.partial-info-row .pi-val { font-weight:700; color:var(--blue); }
+.partial-info-row .pi-remaining { color:var(--orange); }
+.partial-progress-track { height:5px; background:var(--border2); border-radius:6px; overflow:hidden; }
+.partial-progress-fill { height:100%; background:var(--blue); border-radius:6px; transition:width .4s ease; }
+
+/* CARD ACTIONS */
+.card-actions { display:flex; gap:4px; }
+.btn-sm {
+  padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s ease;
+  background: var(--glass); color: var(--muted); font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.btn-sm:hover { border-color: var(--border2); color: var(--text); background: var(--glass2); }
+.btn-pay  { border-color:rgba(45,212,160,0.25); color:var(--green); background:rgba(45,212,160,0.06); }
+.btn-pay:hover { background:rgba(45,212,160,0.14); }
+.btn-edit { border-color:rgba(245,166,35,0.25); color:var(--gold); background:rgba(245,166,35,0.06); }
+.btn-edit:hover { background:rgba(245,166,35,0.14); }
+.btn-del  { border-color:rgba(241,107,107,0.25); color:var(--red); background:rgba(241,107,107,0.06); }
+.btn-del:hover { background:rgba(241,107,107,0.14); }
+.btn-wa   { border-color:rgba(37,211,102,0.25); color:#25D366; background:rgba(37,211,102,0.06); }
+.btn-wa:hover { background:rgba(37,211,102,0.14); }
+.btn-receipt { border-color:rgba(91,138,245,0.25); color:var(--blue); background:rgba(91,138,245,0.06); }
+.btn-receipt:hover { background:rgba(91,138,245,0.14); }
+
+/* HISTORY ITEMS */
+.history-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; margin-bottom: 7px;
+  display: flex; justify-content:space-between; align-items:center;
+  transition: all .18s ease; animation: fadeSlideUp .3s ease both;
+}
+.history-item:hover { border-color: var(--border2); }
+.h-name { font-weight: 600; font-size: 14px; color:var(--text); }
+.h-date { font-size: 11px; color: var(--muted); margin-top:2px; }
+.h-amount { font-weight: 800; font-size: 16px; color: var(--green); }
+.h-actions { display:flex; gap:5px; align-items:center; }
+
+/* SEARCH BAR */
+.search-bar {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 11px; padding: 10px 14px;
+  display: flex; gap:9px; align-items:center; margin-bottom: 12px; transition: border-color .2s ease;
+}
+.search-bar:focus-within { border-color: var(--accent); }
+.search-bar input { flex:1; border:none; outline:none; font-size:14px; font-family:'Plus Jakarta Sans',sans-serif; background: transparent; color:var(--text); }
+.search-bar input::placeholder { color:var(--muted2); }
+.search-bar span { color:var(--muted); font-size:17px; }
+
+/* SETTINGS */
+.settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 2px 16px; margin-bottom: 12px; }
+.settings-row { display: flex; align-items:center; justify-content:space-between; padding: 13px 0; border-bottom: 1px solid var(--border); }
+.settings-row:last-child { border:none; }
+.settings-label { font-size: 14px; font-weight: 600; color:var(--text); }
+.settings-label small { display:block; color:var(--muted); font-size:11px; margin-top:2px; font-weight:400; }
+.settings-value { font-size: 13px; color: var(--gold); font-weight: 600; max-width: 120px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toggle { width: 44px; height: 24px; background: rgba(255,255,255,0.1); border-radius: 12px; position: relative; cursor:pointer; transition: .25s ease; border: 1px solid var(--border); }
+.toggle.on { background: linear-gradient(135deg, var(--green), #22c55e); border-color:transparent; }
+.toggle::after { content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; background:#fff; border-radius:50%; transition: .25s ease; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.toggle.on::after { left:23px; }
+
+/* FAB */
+.fab {
+  position:fixed; bottom:74px; right:18px;
+  width:52px; height:52px; border-radius:16px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color:#0d0f1a; border:none; font-size:26px; font-weight:700;
+  box-shadow: 0 6px 24px rgba(240,192,96,0.45); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; z-index:98; transition: all .2s ease;
+}
+/* FAB */
+.fab {
+  position:fixed; bottom:74px; right:18px;
+  width:50px; height:50px; border-radius:14px;
+  background: var(--gold);
+  color:#fff; border:none; font-size:24px; font-weight:700;
+  box-shadow: 0 4px 18px rgba(245,166,35,0.35); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; z-index:98; transition: all .18s ease;
+}
+.fab:hover { transform: scale(1.07); }
+
+/* MODAL */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); z-index:200; align-items:flex-end; justify-content:center;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 22px 22px 0 0; padding: 24px 20px 34px;
+  width:100%; max-width:480px; max-height:90vh; overflow-y:auto;
+  animation: slideUp .3s cubic-bezier(.22,1,.36,1); position: relative;
+}
+.modal::before { content: ''; display: block; width: 32px; height: 3px; background: var(--border2); border-radius: 2px; margin: 0 auto 18px; }
+.modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 20px; }
+.modal-header h3 { font-size: 17px; font-weight: 700; color: var(--text); }
+.modal-close { background: var(--glass2); border: 1px solid var(--border); width: 30px; height: 30px; border-radius: 8px; font-size: 13px; cursor:pointer; color:var(--muted); display:flex; align-items:center; justify-content:center; transition: all .15s ease; }
+.modal-close:hover { background:rgba(241,107,107,0.12); color:var(--red); }
+.fee-modal-header { background: rgba(45,212,160,0.07); border: 1px solid rgba(45,212,160,0.15); border-radius: 12px; padding:13px; margin-bottom: 16px; }
+.fee-modal-header .student-name-modal { font-weight:700; font-size:15px; color:var(--green); }
+.fee-modal-header .student-info-modal { font-size:12px; color:var(--muted); margin-top:3px; }
+
+/* NOTICE CARDS */
+.notice-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; margin-bottom: 8px; animation: fadeSlideUp .3s ease both; }
+.notice-title { font-weight: 700; font-size: 14px; color: var(--gold); margin-bottom: 5px; }
+.notice-body { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.notice-date { font-size: 11px; color: var(--muted2); margin-top: 7px; }
+
+/* EMPTY STATE */
+.empty-state { text-align:center; padding:36px 20px; }
+.empty-icon { font-size:38px; margin-bottom:12px; opacity:.5; }
+.empty-state p { color:var(--muted); font-size:14px; }
+
+/* STUDENT PROFILE (student screen) */
+.profile-header { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 20px; margin-bottom: 16px; text-align: center; }
+.profile-avatar { width: 64px; height: 64px; border-radius: 18px; background: var(--gold); color: #fff; display: inline-flex; align-items:center; justify-content:center; font-size: 26px; font-weight: 800; overflow:hidden; margin-bottom: 11px; }
+.profile-name { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.profile-meta { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* ANALYTICS */
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.chart-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 14px; display:flex; align-items:center; gap:7px; }
+.chart-wrap { position: relative; height: 200px; }
+.analytics-summary { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-bottom:14px; }
+.ana-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align:center; }
+.ana-val { font-size: 19px; font-weight: 800; }
+.ana-lbl { font-size: 10px; color:var(--muted); margin-top:3px; font-weight:600; letter-spacing:.4px; text-transform:uppercase; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 600;
+  z-index: 9999; opacity:0; transition: all .28s ease; pointer-events:none;
+  white-space:nowrap; box-shadow: var(--shadow);
+}
+.toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: rgba(45,212,160,0.35); color: var(--green); }
+.toast.info { border-color: rgba(91,138,245,0.35); color: var(--blue); }
+
+/* RECEIPT MODAL */
+.receipt-body {
+  background: #fff; color: #1a1a2e; border-radius: 14px; padding: 22px;
+  font-family: 'Plus Jakarta Sans', sans-serif; margin-bottom: 16px;
+}
+.receipt-header { text-align:center; border-bottom: 1px solid #eee; padding-bottom: 14px; margin-bottom: 14px; }
+.receipt-logo { font-size: 20px; font-weight: 800; color: #e09215; }
+.receipt-sub { font-size: 11px; color: #888; margin-top:2px; letter-spacing:.4px; text-transform:uppercase; }
+.receipt-row { display:flex; justify-content:space-between; margin-bottom: 9px; font-size: 13px; }
+.receipt-row .lbl { color: #666; }
+.receipt-row .val { font-weight: 600; color: #1a1a2e; }
+.receipt-total { background: #fdf8ee; border-radius: 10px; padding: 12px 14px; display:flex; justify-content:space-between; align-items:center; margin-top:10px; border: 1px solid #f0e0b0; }
+.receipt-total .lbl { font-weight:700; color:#1a1a2e; font-size:14px; }
+.receipt-total .val { font-weight:800; font-size:20px; color:#e09215; }
+.receipt-stamp { text-align:center; margin-top:14px; font-size:11px; color:#aaa; }
+.receipt-id { font-size:10px; color:#bbb; margin-top:4px; letter-spacing:.5px; }
+
+/* LAST DATE BANNER */
+.lastdate-banner {
+  display:flex; align-items:center; gap:12px;
+  background:rgba(241,107,107,0.08);
+  border:1px solid rgba(241,107,107,0.2); border-radius:12px;
+  padding:12px 14px; margin-bottom:14px;
+}
+.ld-icon { font-size:22px; }
+.ld-title { font-size:10px; font-weight:700; color:var(--red); text-transform:uppercase; letter-spacing:.5px; }
+.ld-date { font-size:16px; font-weight:700; color:var(--text); margin-top:2px; }
+
+/* FEE INPUT ROW */
+.fee-input-row { display:flex; gap:10px; margin-bottom:0; }
+.term-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px; }
+.term-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; }
+
+/* ACADEMIC YEAR MONTH GRID */
+.ay-label { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:10px; }
+.month-grid { margin-bottom:14px; }
+.month-cell {
+  border-radius:10px; padding:8px 4px; text-align:center; cursor:pointer;
+  border:1px solid var(--border); background:var(--glass);
+  transition:all .15s ease; user-select:none;
+}
+.month-cell:hover { border-color:var(--border2); background:var(--glass2); }
+.month-cell.mc-paid   { background:rgba(45,212,160,0.10); border-color:rgba(45,212,160,0.3); }
+.month-cell.mc-partial{ background:rgba(91,138,245,0.10); border-color:rgba(91,138,245,0.3); }
+.month-cell.mc-overdue{ background:rgba(241,107,107,0.10); border-color:rgba(241,107,107,0.3); }
+.month-cell.mc-due    { background:var(--glass); border-color:var(--border); }
+.month-cell.mc-selected { outline:2px solid var(--gold); outline-offset:1px; }
+.month-cell.mc-paid.mc-selected { outline-color:var(--green); }
+.mc-name { font-size:11px; font-weight:700; color:var(--text); }
+.mc-icon { font-size:14px; margin:3px 0 1px; display:block; }
+.mc-amt  { font-size:9px; color:var(--muted); font-weight:500; }
+
+/* SELECTED MONTH BOX */
+.selected-month-box {
+  background:rgba(245,166,35,0.06); border:1px solid rgba(245,166,35,0.2);
+  border-radius:11px; padding:11px 13px; margin-bottom:13px;
+}
+.smb-month { font-size:14px; font-weight:700; color:var(--gold); margin-bottom:3px; }
+.smb-detail { font-size:12px; color:var(--muted); }
+
+/* CLASS GROUP HEADER */
+.class-group-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 16px 0 8px; padding: 9px 13px;
+  background: rgba(245,166,35,0.06);
+  border: 1px solid rgba(245,166,35,0.15); border-radius: 10px;
+}
+.class-group-title { font-size: 12px; font-weight: 700; color: var(--gold); }
+.class-group-meta { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+/* ANIMATIONS */
+@keyframes fadeSlideUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+
+/* SAVE STATUS BADGE */
+.save-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  background: rgba(45,212,160,0.10); border: 1px solid rgba(45,212,160,0.2);
+  border-radius: 20px; padding: 4px 10px; font-size:11px; color:var(--green); font-weight:600;
+}
+.save-dot { width:6px; height:6px; border-radius:50%; background:var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+/* SYNC STATUS BAR */
+#syncStatusBar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  padding: 7px 16px; display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; text-align: center; justify-content: center;
+  transition: all .3s ease; transform: translateY(-100%);
+}
+#syncStatusBar.show { transform: translateY(0); }
+#syncStatusBar.syncing { background: rgba(91,138,245,0.95); color: #fff; }
+#syncStatusBar.synced  { background: rgba(45,212,160,0.95); color: #fff; }
+#syncStatusBar.offline { background: rgba(241,107,107,0.95); color: #fff; }
+#syncStatusBar.setup   { background: rgba(245,166,35,0.97); color: #0d1420; }
+.sync-dot { width:7px; height:7px; border-radius:50%; background:currentColor; animation: pulse 1.5s infinite; }
+
+/* FIREBASE SETUP SCREEN */
+#firebaseSetupScreen {
+  display: none; position: fixed; inset: 0; z-index: 10000;
+  background: var(--bg); overflow-y: auto; padding: 24px;
+  align-items: center; justify-content: center; flex-direction: column;
+}
+#firebaseSetupScreen.active { display: flex; }
+.setup-card {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 28px 22px; width: 100%; max-width: 440px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.28);
+}
+.setup-card h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+.setup-card p  { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 14px; }
+.setup-step {
+  background: var(--glass); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+  font-size: 12px; color: var(--muted); line-height: 1.7;
+}
+.setup-step strong { color: var(--text); font-size: 13px; display: block; margin-bottom: 4px; }
+.setup-step code {
+  background: rgba(91,138,245,0.12); color: var(--blue);
+  padding: 1px 6px; border-radius: 5px; font-size: 11px; font-family: monospace;
+}
+.config-inputs { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.config-inputs input {
+  width: 100%; padding: 10px 13px;
+  background: var(--glass); border: 1px solid var(--border2);
+  border-radius: 9px; font-size: 13px; color: var(--text);
+  font-family: 'Plus Jakarta Sans', sans-serif; outline: none;
+}
+.config-inputs input:focus { border-color: var(--accent); }
+.config-inputs input::placeholder { color: var(--muted2); font-size: 12px; }
+.skip-link { text-align: center; margin-top: 12px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.skip-link span { color: var(--accent); text-decoration: underline; }
+
+/* FILTER TABS */
+.filter-tabs { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px; }
+.filter-tabs::-webkit-scrollbar { display:none; }
+.filter-tab { padding:6px 13px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; border: 1px solid var(--border); color:var(--muted); background:var(--glass); transition:all .15s ease; }
+.filter-tab.active { background:rgba(245,166,35,0.10); border-color:rgba(245,166,35,0.3); color:var(--gold); }
+
+/* WHATSAPP SECTION */
+.wa-card { background: rgba(37,211,102,0.05); border: 1px solid rgba(37,211,102,0.15); border-radius: 13px; padding:15px; margin-bottom:10px; }
+.wa-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.wa-icon { font-size:20px; }
+.wa-title { font-weight:700; font-size:14px; color:#25D366; }
+.wa-sub { font-size:11px; color:var(--muted); }
+.wa-btn { display:inline-flex; align-items:center; gap:6px; background:#25D366; color:#fff; border:none; border-radius:9px; padding:9px 15px; font-size:13px; font-weight:700; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; transition:all .18s ease; }
+.wa-btn:hover { background:#22c55e; }
+
+/* PASSWORD CHANGE CARD */
+.pw-card { background:rgba(155,127,244,0.06); border:1px solid rgba(155,127,244,0.15); border-radius:14px; padding:16px; margin-bottom:12px; }
+.pw-card .section-mini { font-size:11px; font-weight:700; color:var(--purple); text-transform:uppercase; letter-spacing:.7px; margin-bottom:13px; display:flex; align-items:center; gap:6px; }
+.pw-error { font-size:12px; color:var(--red); margin-top:8px; display:none; }
+.pw-error.show { display:block; }
+
+/* PHOTO AVATAR */
+.student-avatar img, .profile-avatar img {
+  width:100%; height:100%; object-fit:cover; border-radius:inherit;
+}
+.photo-upload-area {
+  display:flex; align-items:center; gap:14px; margin-bottom:16px;
+  background:var(--glass); border:1.5px dashed var(--border2); border-radius:14px; padding:14px;
+}
+.photo-preview {
+  width:54px; height:54px; border-radius:14px; overflow:hidden; flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; font-weight:800; color:#0d0f1a; font-family:'Playfair Display',serif;
+}
+.photo-preview img { width:100%; height:100%; object-fit:cover; }
+.photo-upload-btn {
+  flex:1; padding:9px 14px; background:rgba(240,192,96,0.1); border:1px solid rgba(240,192,96,0.3);
+  border-radius:10px; color:var(--gold); font-size:13px; font-weight:600;
+  cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s ease; text-align:center;
+}
+.photo-upload-btn:hover { background:rgba(240,192,96,0.2); }
+
+/* WA TEMPLATE CARD */
+.wa-template-card {
+  background:rgba(37,211,102,0.05); border:1px solid rgba(37,211,102,0.2);
+  border-radius:16px; padding:16px; margin-bottom:16px;
+}
+.wa-var-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.wa-var-chip {
+  padding:4px 10px; background:rgba(96,165,250,0.12); border:1px solid rgba(96,165,250,0.3);
+  border-radius:20px; font-size:11px; font-weight:700; color:var(--blue);
+  cursor:pointer; transition:all .15s ease; font-family:'DM Sans',sans-serif;
+}
+.wa-var-chip:hover { background:rgba(96,165,250,0.25); }
+.wa-preview-box {
+  background:rgba(37,211,102,0.06); border:1px solid rgba(37,211,102,0.2);
+  border-radius:12px; padding:12px 14px; font-size:12px; color:var(--muted);
+  line-height:1.7; white-space:pre-wrap; margin-top:10px; min-height:60px;
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SYNC STATUS BAR -->
+<div id="syncStatusBar">
+  <span class="sync-dot"></span>
+  <span id="syncStatusText">Syncing...</span>
+</div>
+
+<!-- FIREBASE SETUP SCREEN -->
+<div id="firebaseSetupScreen">
+  <div class="setup-card">
+    <div style="font-size:32px;margin-bottom:10px;text-align:center">🔥</div>
+    <h2 style="text-align:center">Firebase Setup</h2>
+    <p style="text-align:center">Data sabhi phones par sync karne ke liye Firebase config daalen</p>
+
+    <div class="setup-step">
+      <strong>📋 Step 1 — Free Firebase Project banayein</strong>
+      <a href="https://console.firebase.google.com" target="_blank" style="color:var(--accent)">console.firebase.google.com</a> par jaayein → "Add project" → naam dalein → Continue
+    </div>
+    <div class="setup-step">
+      <strong>🗄️ Step 2 — Realtime Database enable karein</strong>
+      Left menu → "Build" → "Realtime Database" → "Create database" → <code>Test mode</code> choose karein → Enable
+    </div>
+    <div class="setup-step">
+      <strong>⚙️ Step 3 — Config copy karein</strong>
+      Project Settings (gear icon) → "General" → "Your apps" → Web app add karein → Config copy karein
+    </div>
+
+    <div class="config-inputs">
+      <input type="text" id="cfg-apiKey"       placeholder="apiKey: AIzaSy..." />
+      <input type="text" id="cfg-authDomain"   placeholder="authDomain: yourapp.firebaseapp.com" />
+      <input type="text" id="cfg-dbUrl"        placeholder="databaseURL: https://yourapp-default-rtdb.firebaseio.com" />
+      <input type="text" id="cfg-projectId"    placeholder="projectId: yourapp-12345" />
+      <input type="text" id="cfg-appId"        placeholder="appId: 1:123456:web:abc..." />
+    </div>
+
+    <button class="btn-primary btn-blue" onclick="saveFirebaseConfig()">🔗 Connect Firebase</button>
+    <p class="skip-link">Ya <span onclick="skipFirebase()">bina Firebase ke use karein</span> (sirf is phone par data rahega)</p>
+  </div>
+</div>
+
+<!-- WA Template Modal -->
+<div class="modal-overlay" id="waTemplateModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Message Template</h3>
+      <button class="modal-close" onclick="closeModal('waTemplateModal')">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Variables use karein — automatically fill ho jaate hain</div>
+    <div class="wa-var-chips" style="margin-bottom:12px">
+      <span class="wa-var-chip" onclick="insertVar('{name}')">👤 {name}</span>
+      <span class="wa-var-chip" onclick="insertVar('{amount}')">💰 {amount}</span>
+      <span class="wa-var-chip" onclick="insertVar('{month}')">📅 {month}</span>
+      <span class="wa-var-chip" onclick="insertVar('{tuition}')">🏫 {tuition}</span>
+      <span class="wa-var-chip" onclick="insertVar('{status}')">🔖 {status}</span>
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <textarea id="wa-template-input" rows="5" placeholder="Template likhein..." oninput="updateWAPreview()"></textarea>
+    </div>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px">👁️ Preview</div>
+    <div class="wa-preview-box" id="wa-preview-box">Template likhein preview dekhne ke liye...</div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="wa-btn" style="flex:1;justify-content:center" onclick="saveWATemplate()">💾 Save Template</button>
+      <button class="btn-sm" style="padding:9px 14px" onclick="resetWATemplate()">↩️ Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ LOGIN SCREEN ════════ -->
+<div class="screen active" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>Trevini Patsala</h1>
+      <p>Fee Management System</p>
+    </div>
+    <div class="role-tabs">
+      <div class="role-tab active" onclick="setRole('teacher')" id="tab-teacher">Teacher Login</div>
+      <div class="role-tab" onclick="setRole('student')" id="tab-student">Student Login</div>
+    </div>
+    <div class="form-group">
+      <label>ID / Username</label>
+      <input type="text" id="loginId" placeholder="Enter your ID">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div style="position:relative">
+        <input type="password" id="loginPass" placeholder="Enter password" style="padding-right:44px">
+        <button type="button" onclick="togglePassVis('loginPass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--muted)">👁️</button>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Login Karein →</button>
+    <div class="error-msg" id="loginError"></div>
+    <div class="demo-hint" style="display:none">Teacher 1: TEACHER01 / teach123<br>Teacher 2: Amit001 / moto123<br>Student: STU001 / pass123</div>
+  </div>
+</div>
+
+<!-- ════════ TEACHER SCREEN ════════ -->
+<div class="screen" id="teacherScreen">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-icon">🎓</div>
+      <div>
+        <h2 id="tuitionNameTop">TuitionPro</h2>
+        <div class="topbar-sub" id="teacherInfo">Loading...</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="save-badge" style="display:none"><span class="save-dot"></span>Auto-Save ON</span>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Theme toggle">🌙</button>
+      <button class="icon-btn" onclick="doLogout()" title="Logout">🚪</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">🏠</span>Home
+    </div>
+    <div class="nav-item" onclick="switchTab('students')" id="nav-students">
+      <span class="nav-icon">👥</span>Students <span id="nav-stu-count" style="font-size:9px;background:var(--gold);color:#fff;border-radius:8px;padding:1px 5px;margin-left:2px;font-weight:700;display:none"></span>
+    </div>
+    <div class="nav-item" onclick="switchTab('analytics')" id="nav-analytics">
+      <span class="nav-icon">📊</span>Analytics
+    </div>
+    <div class="nav-item" onclick="switchTab('whatsapp')" id="nav-whatsapp">
+      <span class="nav-icon">💬</span>WhatsApp
+    </div>
+    <div class="nav-item" onclick="switchTab('settings')" id="nav-settings">
+      <span class="nav-icon">⚙️</span>Settings
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div class="content" id="tab-content-dashboard">
+    <div id="lastdate-banner"></div>
+    <!-- Monthly Summary -->
+    <div id="monthly-summary-bar" style="background:linear-gradient(135deg,rgba(91,138,245,0.12),rgba(155,127,244,0.12));border:1px solid rgba(91,138,245,0.25);border-radius:14px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px" id="dash-month-label">Is Mahine</div>
+        <div style="font-size:18px;font-weight:800;color:var(--green);margin-top:2px" id="dash-month-collected">₹0</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:1px" id="dash-month-pending">₹0 pending</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Collection Rate</div>
+        <div style="font-size:22px;font-weight:800;color:var(--blue);margin-top:2px" id="dash-rate">0%</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card gold">
+        <span class="stat-icon">👥</span>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card green">
+        <span class="stat-icon">💰</span>
+        <div class="stat-label">Is Mahine</div>
+        <div class="stat-value" id="stat-collected">₹0</div>
+      </div>
+      <div class="stat-card orange">
+        <span class="stat-icon">⏳</span>
+        <div class="stat-label">Pending</div>
+        <div class="stat-value" id="stat-pending">0</div>
+      </div>
+      <div class="stat-card red">
+        <span class="stat-icon">🔴</span>
+        <div class="stat-label">Overdue</div>
+        <div class="stat-value" id="stat-overdue">0</div>
+      </div>
+    </div>
+    <div class="section-title">📜 Recent Payments</div>
+    <div id="recent-payments"></div>
+    <div class="section-title">📢 Notices</div>
+    <div id="dash-notices"></div>
+  </div>
+
+  <!-- STUDENTS TAB -->
+  <div class="content" id="tab-content-students" style="display:none">
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="studentSearch" placeholder="Name, ID ya Class se dhundein..." oninput="renderStudents()">
+    </div>
+    <div class="filter-tabs" id="status-filter-tabs">
+      <div class="filter-tab active" onclick="setStudentFilter('all',this)">🌐 Sabhi</div>
+      <div class="filter-tab" onclick="setStudentFilter('paid',this)">✅ Paid</div>
+      <div class="filter-tab" onclick="setStudentFilter('partial',this)">💳 Partial</div>
+      <div class="filter-tab" onclick="setStudentFilter('due',this)">⏳ Due</div>
+      <div class="filter-tab" onclick="setStudentFilter('overdue',this)">🔴 Overdue</div>
+    </div>
+    <div class="filter-tabs" id="class-filter-tabs">
+      <div class="filter-tab active" onclick="setClassFilter('all',this)">📚 Sab Classes</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 6',this)">6th</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 7',this)">7th</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 8',this)">8th</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 9',this)">9th</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 10',this)">10th</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 11',this)">11th</div>
+      <div class="filter-tab" onclick="setClassFilter('Class 12',this)">12th</div>
+    </div>
+    <div id="student-list"></div>
+    <button class="fab" onclick="openAddStudent()">＋</button>
+  </div>
+
+  <!-- ANALYTICS TAB -->
+  <div class="content" id="tab-content-analytics" style="display:none">
+    <div class="section-title">📊 Fee Analytics</div>
+    <div class="analytics-summary" id="ana-summary"></div>
+    <div class="chart-card">
+      <div class="chart-title" id="monthly-chart-title">📈 Academic Year Collection</div>
+      <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🍕 Payment Status</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="statusChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">💳 Payment Mode Breakdown</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="modeChart"></canvas></div>
+    </div>
+    <div class="section-title">🏆 Top Paying Students</div>
+    <div id="top-students"></div>
+  </div>
+
+  <!-- WHATSAPP TAB -->
+  <div class="content" id="tab-content-whatsapp" style="display:none">
+    <div class="section-title">📱 WhatsApp Reminders</div>
+
+    <!-- Template Button -->
+    <button onclick="openWATemplateModal()" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.25);border-radius:14px;color:#25D366;font-size:14px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;margin-bottom:16px;transition:all .18s ease;text-align:left;">
+      <span style="font-size:20px">✏️</span>
+      <div>
+        <div>Message Template Edit Karein</div>
+        <div style="font-size:11px;font-weight:500;color:var(--muted);margin-top:2px">Variables se auto-fill hota hai</div>
+      </div>
+      <span style="margin-left:auto;font-size:18px;opacity:.6">›</span>
+    </button>
+
+    <!-- Template Editor (hidden, now in modal) -->
+    <div class="wa-template-card" style="display:none">
+      <div class="wa-header" style="margin-bottom:8px">
+        <span class="wa-icon">✏️</span>
+        <div>
+          <div class="wa-title">Message Template</div>
+          <div class="wa-sub">Variables use karein — automatically fill ho jaate hain</div>
+        </div>
+      </div>
+      <div class="wa-var-chips">
+        <span class="wa-var-chip" onclick="insertVar('{name}')">👤 {name}</span>
+        <span class="wa-var-chip" onclick="insertVar('{amount}')">💰 {amount}</span>
+        <span class="wa-var-chip" onclick="insertVar('{month}')">📅 {month}</span>
+        <span class="wa-var-chip" onclick="insertVar('{tuition}')">🏫 {tuition}</span>
+        <span class="wa-var-chip" onclick="insertVar('{status}')">🔖 {status}</span>
+      </div>
+      <div class="form-group" style="margin-bottom:8px">
+        <textarea id="wa-template-input" rows="5" placeholder="Template likhein..." oninput="updateWAPreview()"></textarea>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px">👁️ Preview</div>
+      <div class="wa-preview-box" id="wa-preview-box">Template likhein preview dekhne ke liye...</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="wa-btn" style="flex:1;justify-content:center" onclick="saveWATemplate()">💾 Save Template</button>
+        <button class="btn-sm" style="padding:9px 14px" onclick="resetWATemplate()">↩️ Reset</button>
+      </div>
+    </div>
+
+    <div class="wa-card" style="margin-bottom:18px">
+      <div class="wa-header">
+        <span class="wa-icon">📢</span>
+        <div>
+          <div class="wa-title">Bulk Reminder</div>
+          <div class="wa-sub">Sabhi due/overdue students ko ek saath message bhejein</div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Custom Message (override template)</label>
+        <textarea id="bulk-msg" rows="3" placeholder="Khali chhorhein toh template use hoga..."></textarea>
+      </div>
+      <button class="wa-btn" onclick="sendBulkWA()">
+        <span>📲</span> Sabhi Due Students ko Bhejein
+      </button>
+    </div>
+    <div class="section-title">⏳ Due / Overdue Students</div>
+    <div id="wa-student-list"></div>
+  </div>
+
+  <!-- HISTORY TAB (inside settings for now) -->
+
+  <!-- SETTINGS TAB -->
+  <div class="content" id="tab-content-settings" style="display:none">
+    <div class="section-title">⚙️ Tuition Settings</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div class="settings-label">Teacher ID <small>Login ke liye</small></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="settings-value" id="tid-show">—</span>
+          <button class="icon-btn" onclick="openTeacherEdit()">✏️</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">Default Fee <small>Naye students ke liye</small></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="settings-value" id="fee-show">—</span>
+          <button class="icon-btn" onclick="openFeeEdit()">✏️</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">Tuition Name <small>Topbar mein dikhega</small></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="settings-value" id="tname-show">—</span>
+          <button class="icon-btn" onclick="openNameEdit()">✏️</button>
+        </div>
+      </div>
+      <div class="settings-row" style="border:none">
+        <div class="settings-label">📅 Fee Last Date <small>Dashboard pe dikhega</small></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="settings-value" id="lastdate-show">—</span>
+          <button class="icon-btn" onclick="openLastDateEdit()">✏️</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">🔐 Password</div>
+    <button class="btn-primary btn-purple" style="margin-bottom:14px" onclick="togglePwSection()">🔐 Teacher Password Change Karein</button>
+    <div class="pw-card" id="pw-section" style="display:none">
+      <div class="section-mini">🔒 Teacher Login Password</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Old Password</label>
+        <input type="password" id="inp-curpass" placeholder="Enter old password...">
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>New Password</label>
+        <input type="password" id="inp-newpass" placeholder="6-8 chars, letters + numbers required...">
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Confirm Password</label>
+        <input type="password" id="inp-confpass" placeholder="Re-enter new password...">
+      </div>
+      <div class="pw-error" id="pw-error-msg"></div>
+      <button class="btn-primary btn-purple" onclick="changePassword()">✅ Save Password</button>
+    </div>
+
+    <div class="section-title">📜 Payment History</div>
+    <button class="btn-primary btn-blue" style="margin-bottom:14px" onclick="toggleHistory()">📜 View Payment History</button>
+    <div id="history-list" style="display:none"></div>
+
+    <div class="section-title">📤 Data</div>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <button onclick="exportData()" title="CSV Export Karein" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;background:rgba(91,138,245,0.12);color:var(--blue);border:1px solid rgba(91,138,245,0.3);border-radius:11px;font-size:13px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .18s ease;">📥 CSV</button>
+      <button onclick="clearAllData()" title="Sab Data Clear Karein" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;background:rgba(248,113,113,0.10);color:var(--red);border:1px solid rgba(248,113,113,0.3);border-radius:11px;font-size:13px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:all .18s ease;">🗑️ Clear</button>
+    </div>
+
+    <!-- FIREBASE SYNC CARD -->
+    <div id="fbStatusCard" style="background:rgba(255,140,0,0.06);border:1px solid rgba(255,140,0,0.2);border-radius:14px;padding:15px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
+        <span style="font-size:20px">🔥</span>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)" id="fbCardTitle">Firebase Sync</div>
+          <div style="font-size:11px;color:var(--muted)" id="fbCardStatus">Checking...</div>
+        </div>
+        <div id="fbCardDot" style="width:9px;height:9px;border-radius:50%;background:var(--muted);margin-left:auto;flex-shrink:0"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="manualSyncNow()" style="flex:1;padding:9px;background:rgba(255,140,0,0.12);color:#f97316;border:1px solid rgba(255,140,0,0.3);border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">🔄 Sync Now</button>
+        <button onclick="resetFirebaseConfig()" style="flex:1;padding:9px;background:rgba(91,138,245,0.10);color:var(--blue);border:1px solid rgba(91,138,245,0.3);border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">⚙️ Change Config</button>
+      </div>
+    </div>
+
+    <div class="section-title">📢 Notice Board</div>
+    <div class="wa-card" style="background:rgba(240,192,96,0.05);border-color:rgba(240,192,96,0.2)">
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Notice Title</label>
+        <input type="text" id="inp-ntitle" placeholder="e.g. Fees ki last date...">
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Message</label>
+        <textarea id="inp-nbody" rows="3" placeholder="Notice ka content..."></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Kitne Din Dikhe? (optional)</label>
+        <select id="inp-nexpiry" style="width:100%;padding:10px 12px;background:var(--glass);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px">
+          <option value="">Hamesha (no expiry)</option>
+          <option value="1">1 Din</option>
+          <option value="3">3 Din</option>
+          <option value="7">7 Din</option>
+          <option value="15">15 Din</option>
+          <option value="30">30 Din</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="sendNotice()">📢 Notice Bhejein</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ STUDENT SCREEN ════════ -->
+<div class="screen" id="studentScreen">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-icon" id="stu-topbar-icon" style="overflow:hidden;font-size:20px;">👦</div>
+      <div>
+        <h2 id="stu-topbar-name">Student</h2>
+        <div class="topbar-sub" id="stu-topbar-id">—</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="stuThemeBtn" onclick="toggleTheme()" title="Theme toggle">🌙</button>
+      <button class="icon-btn" onclick="doLogout()">🚪</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="profile-header">
+      <div style="position:relative;display:inline-block;margin-bottom:12px">
+        <div class="profile-avatar" id="stu-avatar">S</div>
+        <label for="stu-photo-input" style="position:absolute;bottom:-6px;right:-6px;width:26px;height:26px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3)" title="Photo change karein">📷</label>
+        <input type="file" id="stu-photo-input" accept="image/*" style="display:none" onchange="stuUploadPhoto(event)">
+      </div>
+      <div class="profile-name" id="stu-name">—</div>
+      <div class="profile-meta" id="stu-meta">—</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card green">
+        <span class="stat-icon">💰</span>
+        <div class="stat-label">Total Paid</div>
+        <div class="stat-value" id="stu-total-paid">₹0</div>
+      </div>
+      <div class="stat-card orange">
+        <span class="stat-icon">📅</span>
+        <div class="stat-label">Due Amount</div>
+        <div class="stat-value" id="stu-due-amt">₹0</div>
+      </div>
+      <div class="stat-card blue">
+        <span class="stat-icon">🗓️</span>
+        <div class="stat-label">Months Paid</div>
+        <div class="stat-value" id="stu-months-paid">0</div>
+      </div>
+      <div class="stat-card gold">
+        <span class="stat-icon" id="stu-status-badge">⏳</span>
+        <div class="stat-label">Status</div>
+        <div class="stat-value" id="stu-status-text">Due</div>
+      </div>
+    </div>
+    <div class="section-title">📅 Monthly Fee Status</div>
+    <button class="btn-primary btn-blue" style="margin-bottom:14px;width:100%" onclick="toggleStuMonths()">📅 Sare Months ka Data Dekhein</button>
+    <div id="stu-all-months" style="display:none;margin-bottom:16px"></div>
+    <div class="section-title">📢 Notices</div>
+    <div id="stu-notices"></div>
+    <div class="section-title">💳 Payment History</div>
+    <div id="stu-history"></div>
+  </div>
+</div>
+
+<!-- ════════ MODALS ════════ -->
+
+<!-- Student Modal -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="studentModalTitle">Naya Student</h3>
+      <button class="modal-close" onclick="closeModal('studentModal')">✕</button>
+    </div>
+    <div class="photo-upload-area">
+      <div style="position:relative;display:inline-block;cursor:pointer" onclick="document.getElementById('inp-photo').click()">
+        <div class="photo-preview" id="photo-preview-box">S</div>
+        <div style="position:absolute;bottom:-5px;right:-5px;width:24px;height:24px;background:var(--gold);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">📷</div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px">📸 Student Photo (optional)</div>
+        <div style="font-size:10px;color:var(--muted2)" id="photo-hint">JPG/PNG · Max 1MB</div>
+      </div>
+      <input type="file" id="inp-photo" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
+    </div>
+    <div class="form-group"><label>Student ID</label><input type="text" id="inp-sid" readonly></div>
+    <div class="form-group"><label>Naam *</label><input type="text" id="inp-name" placeholder="Poora naam likhein"></div>
+    <div class="form-group"><label>Class / Standard</label>
+      <select id="inp-class">
+        <option value="">-- Class Chunein --</option>
+        <option value="Class 6">Class 6</option>
+        <option value="Class 7">Class 7</option>
+        <option value="Class 8">Class 8</option>
+        <option value="Class 9">Class 9</option>
+        <option value="Class 10">Class 10</option>
+        <option value="Class 11">Class 11</option>
+        <option value="Class 12">Class 12</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Subject</label><input type="text" id="inp-subject" placeholder="e.g. Maths, Science"></div>
+    <div class="form-group"><label>Monthly Fee (₹)</label><input type="number" id="inp-fee" placeholder="1500"></div>
+    <div class="form-group"><label>Phone Number</label><input type="tel" id="inp-phone" placeholder="WhatsApp number (10 digits)"></div>
+    <div class="form-group"><label>Student Password</label>
+      <div style="position:relative">
+        <input type="password" id="inp-pass" placeholder="Login password (default: pass123)" style="padding-right:44px">
+        <button type="button" onclick="togglePassVis('inp-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--muted)">👁️</button>
+      </div>
+    </div>
+    <div class="form-group"><label>Status</label>
+      <select id="inp-status"><option value="due">Due</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select>
+    </div>
+    <button class="btn-primary" onclick="saveStudent()">✅ Save Karein</button>
+  </div>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal-overlay" id="studentDetailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>👤 Student Details</h3>
+      <button class="modal-close" onclick="closeModal('studentDetailModal')">✕</button>
+    </div>
+    <!-- Avatar + Name -->
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:20px">
+      <div id="detail-avatar" style="width:72px;height:72px;border-radius:18px;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;overflow:hidden;margin-bottom:10px"></div>
+      <div style="font-size:19px;font-weight:800;color:var(--text)" id="detail-name"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px" id="detail-sub"></div>
+    </div>
+    <!-- Info Grid -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px" id="detail-grid"></div>
+    <!-- Month dots -->
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">📅 Monthly Status</div>
+      <div id="detail-dots" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+    </div>
+    <!-- Action Buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn-primary btn-green" id="detail-pay-btn">💰 Fee Collect</button>
+      <button class="btn-primary btn-blue" id="detail-wa-btn">📲 WhatsApp</button>
+      <button class="btn-primary" style="background:rgba(245,166,35,0.15);color:var(--gold);border:1px solid rgba(245,166,35,0.3);box-shadow:none" id="detail-edit-btn">✏️ Edit</button>
+      <button class="btn-primary" style="background:rgba(155,127,244,0.15);color:var(--purple);border:1px solid rgba(155,127,244,0.3);box-shadow:none" id="detail-receipts-btn">🧾 Receipts</button>
+      <button class="btn-primary" style="background:rgba(241,107,107,0.12);color:var(--red);border:1px solid rgba(241,107,107,0.3);box-shadow:none;grid-column:1/-1" id="detail-del-btn">🗑️ Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fee Modal -->
+<div class="modal-overlay" id="feeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>💰 Fee Collect Karein</h3>
+      <button class="modal-close" onclick="closeModal('feeModal')">✕</button>
+    </div>
+    <div class="fee-modal-header">
+      <div class="student-name-modal" id="fee-modal-name">—</div>
+      <div class="student-info-modal" id="fee-modal-info">—</div>
+    </div>
+
+    <!-- Academic Year Month Grid -->
+    <div class="ay-label" id="ay-label">📅 Academic Year</div>
+    <div class="month-grid" id="month-grid"></div>
+
+    <!-- Selected month info box -->
+    <div class="selected-month-box" id="selected-month-box" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="smb-month" id="smb-month">—</div>
+        <div id="smb-status-badge"></div>
+      </div>
+      <div class="smb-detail" id="smb-detail">—</div>
+      <div class="partial-progress-track" id="smb-track" style="margin-top:10px;display:none">
+        <div class="partial-progress-fill" id="smb-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <input type="hidden" id="inp-feemonth">
+
+    <div id="fee-form-area" style="display:none">
+      <div class="fee-input-row">
+        <div class="form-group" style="flex:1;margin-bottom:0">
+          <label>Amount (₹)</label>
+          <input type="number" id="inp-feeamt" style="font-size:20px;font-weight:700;color:var(--green)">
+        </div>
+        <div class="form-group" style="flex:1;margin-bottom:0">
+          <label>Payment Mode</label>
+          <select id="inp-paymode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:12px;margin-bottom:14px">
+        <label>Note (optional)</label>
+        <input type="text" id="inp-feenote" placeholder="Koi note...">
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Payment Date</label>
+        <input type="date" id="inp-feedate">
+      </div>
+      <button class="btn-primary btn-green" id="collect-btn" onclick="collectFee()">
+        ✅ Collect Karein
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal-overlay" id="receiptModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🧾 Payment Receipt</h3>
+      <button class="modal-close" onclick="closeModal('receiptModal')">✕</button>
+    </div>
+    <div class="receipt-body" id="receipt-content"></div>
+    <button class="btn-primary" onclick="printReceipt()">🖨️ Print / Save PDF</button>
+    <button class="btn-primary btn-accent" style="margin-top:10px" onclick="shareReceiptWA()">📲 WhatsApp pe Bhejein</button>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="editModalTitle">Edit Karein</h3>
+      <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label id="editLabel">Value</label>
+      <input type="text" id="inp-edit">
+    </div>
+    <button class="btn-primary" onclick="saveEdit()">✅ Save Karein</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DEFAULT DATA
+// ══════════════════════════════════════════
+const DEFAULT_DATA = {
+  teacher: { id:'TEACHER01', password:'teach123', name:'Kunal & Aanand Sir', tuitionName:'Trevini Patsala', defaultFee:1500, feeLastDate:'' },
+  students: [
+    { id:'STU001', name:'Rahul Sharma', cls:'Class 10', subject:'Maths', fee:1500, phone:'9876543210', password:'pass123', status:'paid', totalPaid:4500, joinDate:'Jan 2025' },
+    { id:'STU002', name:'Priya Verma', cls:'Class 12', subject:'Science', fee:2000, phone:'9123456789', password:'pass123', status:'due', totalPaid:6000, joinDate:'Dec 2024' },
+    { id:'STU003', name:'Amit Kumar', cls:'Class 9', subject:'All Subjects', fee:1200, phone:'9999988888', password:'pass123', status:'overdue', totalPaid:2400, joinDate:'Feb 2025' }
+  ],
+  payments: [
+    { id:'PAY001', studentId:'STU001', studentName:'Rahul Sharma', amount:1500, month:'April 2025', mode:'Cash', date:'05 Apr 2025', note:'' },
+    { id:'PAY002', studentId:'STU002', studentName:'Priya Verma', amount:2000, month:'March 2025', mode:'UPI', date:'02 Mar 2025', note:'' },
+    { id:'PAY003', studentId:'STU001', studentName:'Rahul Sharma', amount:1500, month:'March 2025', mode:'Cash', date:'01 Mar 2025', note:'' },
+    { id:'PAY004', studentId:'STU001', studentName:'Rahul Sharma', amount:1500, month:'February 2025', mode:'Cash', date:'03 Feb 2025', note:'' },
+    { id:'PAY005', studentId:'STU002', studentName:'Priya Verma', amount:2000, month:'February 2025', mode:'UPI', date:'01 Feb 2025', note:'' },
+    { id:'PAY006', studentId:'STU002', studentName:'Priya Verma', amount:2000, month:'January 2025', mode:'Bank Transfer', date:'05 Jan 2025', note:'' }
+  ],
+  notices: [
+    { title:'Fees ki Last Date', body:'Is mahine ki fees 10 tarikh tak jama karein. Late fee lagegi.', date:'01 Apr 2025' }
+  ]
+};
+
+// ══════════════════════════════════════════
+//  APP STATE
+// ══════════════════════════════════════════
+const STORAGE_KEY = 'tuitionpro_v5_data';
+let app = {
+  role: 'teacher',
+  currentStudent: null,
+  classFilter: 'all',
+  editStudentId: null,
+  collectingStudentId: null,
+  editMode: null,
+  studentFilter: 'all',
+  currentReceiptPayment: null,
+  charts: {},
+  data: loadData()
+};
+
+// ══════════════════════════════════════════
+//  FIREBASE SYNC SYSTEM
+// ══════════════════════════════════════════
+const FB_CONFIG_KEY  = 'tuitionpro_fb_config';
+const FB_DB_PATH     = 'tuitionpro_data';
+let   fbDatabase     = null;
+let   fbSyncEnabled  = false;
+let   fbSaveTimeout  = null;
+let   isRemoteUpdate = false;
+
+function getSavedFBConfig() {
+  try { return JSON.parse(localStorage.getItem(FB_CONFIG_KEY)); } catch(e){ return null; }
+}
+
+function initFirebase(config) {
+  try {
+    if (firebase.apps.length === 0) {
+      firebase.initializeApp(config);
+    }
+    fbDatabase   = firebase.database();
+    fbSyncEnabled = true;
+    startRealtimeListener();
+    showSyncBar('syncing', '🔄 Firebase se connect ho raha hai...');
+    console.log('✅ Firebase connected!');
+    return true;
+  } catch(e) {
+    console.warn('Firebase init failed', e);
+    fbSyncEnabled = false;
+    return false;
+  }
+}
+
+function startRealtimeListener() {
+  if (!fbDatabase) return;
+  const ref = fbDatabase.ref(FB_DB_PATH);
+  ref.on('value', (snapshot) => {
+    const remoteData = snapshot.val();
+
+    // First time — Firebase mein koi data nahi, local data upload karo
+    if (!remoteData) {
+      pushDataToFirebase();
+      showSyncBar('synced', '✅ Firebase ready — Data upload ho gaya!');
+      setTimeout(hideSyncBar, 2500);
+      return;
+    }
+
+    // Remote data aaya — merge karo (jo bhi zyada payments ho woh rakho)
+    const localPayCount  = (app.data.payments || []).length;
+    const remotePayCount = (remoteData.payments || []).length;
+
+    if (remotePayCount >= localPayCount) {
+      app.data = remoteData;
+      // Fixed teacher info sync
+      app.data.teacher.name        = DEFAULT_DATA.teacher.name;
+      app.data.teacher.tuitionName = DEFAULT_DATA.teacher.tuitionName;
+      if (!app.data.teacher.feeLastDate) app.data.teacher.feeLastDate = '';
+      // localStorage backup
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(app.data)); } catch(e){}
+      // Screen re-render karo agar teacher logged in hai
+      const teacherScreen = document.getElementById('teacherScreen');
+      if (teacherScreen && teacherScreen.classList.contains('active')) {
+        renderDashboard(); renderStudents(); renderHistory(); renderSettings();
+      }
+    }
+
+    showSyncBar('synced', '✅ Synced — Sabhi phones par data update hai');
+    setTimeout(hideSyncBar, 2500);
+
+  }, (error) => {
+    console.error('Firebase listener error:', error.code, error.message);
+    if (error.code === 'PERMISSION_DENIED') {
+      showSyncBar('offline', '🔒 Permission denied — Firebase Rules check karein (read/write: true)');
+    } else {
+      showSyncBar('offline', '📵 Sync failed — Internet check karein');
+    }
+  });
+}
+
+function pushDataToFirebase() {
+  if (!fbDatabase || !fbSyncEnabled) return;
+  clearTimeout(fbSaveTimeout);
+  fbSaveTimeout = setTimeout(() => {
+    showSyncBar('syncing', '☁️ Data sync ho raha hai...');
+    fbDatabase.ref(FB_DB_PATH).set(app.data)
+      .then(() => {
+        showSyncBar('synced', '✅ Sync complete — Sabhi phones update');
+        setTimeout(hideSyncBar, 2000);
+      })
+      .catch(err => {
+        console.warn('Firebase save failed', err);
+        showSyncBar('offline', '⚠️ Sync fail — Data locally saved hai');
+        setTimeout(hideSyncBar, 3000);
+      });
+  }, 600); // debounce 600ms
+}
+
+function showSyncBar(type, msg) {
+  const bar = document.getElementById('syncStatusBar');
+  const txt = document.getElementById('syncStatusText');
+  bar.className = 'show ' + type;
+  txt.textContent = msg;
+}
+function hideSyncBar() {
+  const bar = document.getElementById('syncStatusBar');
+  bar.classList.remove('show');
+}
+
+function saveFirebaseConfig() {
+  const apiKey     = document.getElementById('cfg-apiKey').value.trim();
+  const authDomain = document.getElementById('cfg-authDomain').value.trim();
+  const dbUrl      = document.getElementById('cfg-dbUrl').value.trim();
+  const projectId  = document.getElementById('cfg-projectId').value.trim();
+  const appId      = document.getElementById('cfg-appId').value.trim();
+
+  if (!apiKey || !dbUrl) {
+    alert('❌ apiKey aur databaseURL zaroori hain!'); return;
+  }
+  const config = { apiKey, authDomain, databaseURL: dbUrl, projectId, appId };
+  localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(config));
+  const ok = initFirebase(config);
+  if (ok) {
+    document.getElementById('firebaseSetupScreen').classList.remove('active');
+    showToast('🔥 Firebase connected! Data ab sync hoga!', 'info');
+  } else {
+    alert('❌ Config galat hai ya Firebase project se koi problem hai. Dobara check karein.');
+  }
+}
+
+function skipFirebase() {
+  localStorage.setItem(FB_CONFIG_KEY, 'skip');
+  document.getElementById('firebaseSetupScreen').classList.remove('active');
+  showToast('📱 Local mode — Sirf is phone par data rahega', 'info');
+}
+
+function resetFirebaseConfig() {
+  if (!confirm('Firebase config reset karein? App reload hogi.')) return;
+  localStorage.removeItem(FB_CONFIG_KEY);
+  location.reload();
+}
+
+// ══════════════════════════════════════════
+//  LOAD & SAVE DATA (with Firebase sync)
+// ══════════════════════════════════════════
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      parsed.teacher.name        = DEFAULT_DATA.teacher.name;
+      parsed.teacher.tuitionName = DEFAULT_DATA.teacher.tuitionName;
+      if (!parsed.teacher.feeLastDate) parsed.teacher.feeLastDate = '';
+      return parsed;
+    }
+  } catch(e) { console.warn('Load failed', e); }
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveData() {
+  // Always save locally first
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(app.data)); } catch(e) { console.warn('Local save failed', e); }
+  // Then push to Firebase if enabled
+  if (fbSyncEnabled && fbDatabase) {
+    pushDataToFirebase();
+  }
+}
+
+function clearAllData() {
+  if (!confirm('⚠️ Kya aap sach mein SABA DATA DELETE karna chahte hain? Yeh wapas nahi aayega!')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  app.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  if (fbSyncEnabled && fbDatabase) {
+    fbDatabase.ref(FB_DB_PATH).set(app.data).catch(e=>console.warn(e));
+  }
+  renderDashboard(); renderStudents(); renderHistory(); renderSettings();
+  showToast('🗑️ Data clear ho gaya', 'info');
+}
+
+// ══════════════════════════════════════════
+//  HARDCODED FIREBASE CONFIG + AUTO-INIT
+// ══════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyBeZl52HEWGz-vE72QZ5taznvpYTfq3QUk",
+  authDomain:        "login-and-reg-5728d.firebaseapp.com",
+  databaseURL:       "https://login-and-reg-5728d-default-rtdb.firebaseio.com",
+  projectId:         "login-and-reg-5728d",
+  storageBucket:     "login-and-reg-5728d.firebasestorage.app",
+  messagingSenderId: "435846403197",
+  appId:             "1:435846403197:web:d6a05a55e40839d15dcd14"
+};
+
+// Auto-connect on every load — no setup screen needed
+(function initSyncOnLoad() {
+  localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(FIREBASE_CONFIG));
+  initFirebase(FIREBASE_CONFIG);
+})();
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ══════════════════════════════════════════
+//  PASSWORD SHOW/HIDE
+// ══════════════════════════════════════════
+function togglePassVis(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁️'; }
+}
+
+// ══════════════════════════════════════════
+//  OVERDUE AUTO-MARK
+// ══════════════════════════════════════════
+function autoMarkOverdue() {
+  const ld = app.data.teacher.feeLastDate;
+  if (!ld) return;
+  // Try to parse last date
+  const parsed = new Date(ld);
+  if (isNaN(parsed.getTime())) return;
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  parsed.setHours(0,0,0,0);
+  if (today <= parsed) return; // last date not passed yet
+
+  const mn = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const curMonthKey = mn[today.getMonth()] + ' ' + today.getFullYear();
+  let changed = false;
+  app.data.students.forEach(s => {
+    ensureMonthlyFees(s);
+    const mf = s.monthlyFees[curMonthKey];
+    if (mf && mf.status === 'due') {
+      s.monthlyFees[curMonthKey].status = 'overdue';
+      s.status = 'overdue';
+      changed = true;
+    }
+  });
+  if (changed) { saveData(); renderDashboard(); renderStudents(); }
+}
+
+// ══════════════════════════════════════════
+//  NOTICE EXPIRY CHECK
+// ══════════════════════════════════════════
+function filterExpiredNotices() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const before = app.data.notices.length;
+  app.data.notices = app.data.notices.filter(n => {
+    if (!n.expiryDate) return true;
+    const exp = new Date(n.expiryDate); exp.setHours(0,0,0,0);
+    return today <= exp;
+  });
+  if (app.data.notices.length !== before) saveData();
+}
+
+// ══════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ══════════════════════════════════════════
+function setRole(r) {
+  app.role = r;
+  document.getElementById('tab-teacher').classList.toggle('active', r==='teacher');
+  document.getElementById('tab-student').classList.toggle('active', r==='student');
+}
+
+function validatePassword(pass, errEl) {
+  if (pass.length < 6 || pass.length > 8) {
+    errEl.textContent = '❌ Password 6 se 8 characters ka hona chahiye!'; return false;
+  }
+  if (!/[a-zA-Z]/.test(pass)) {
+    errEl.textContent = '❌ Password mein kam se kam ek letter hona chahiye!'; return false;
+  }
+  if (!/[0-9]/.test(pass)) {
+    errEl.textContent = '❌ Password mein kam se kam ek number hona chahiye!'; return false;
+  }
+  return true;
+}
+
+function doLogin() {
+  const id = document.getElementById('loginId').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginError');
+  err.textContent = '';
+  if (!id) { err.textContent = '❌ ID daalna zaroori hai!'; return; }
+  if (!validatePassword(pass, err)) return;
+  if (isTeacherLogin(id, pass)) {
+    app.data.students.forEach(s => {
+      ensureMonthlyFees(s);
+      // Refresh status based on current month
+      const now3 = new Date();
+      const mn3 = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const cmk = mn3[now3.getMonth()] + ' ' + now3.getFullYear();
+      const cmf = s.monthlyFees[cmk] || { status:'due', paid:0 };
+      if (cmf.status === 'paid') s.status = 'paid';
+      else if (cmf.status === 'partial') s.status = 'partial';
+      else if (s.status === 'paid') s.status = 'due'; // reset if prev month was paid but new month started
+    });
+    saveData();
+    autoMarkOverdue();
+    filterExpiredNotices();
+    showScreen('teacherScreen');
+    renderDashboard(); renderStudents(); renderHistory(); renderSettings(); renderWAScreen();
+    document.getElementById('teacherInfo').textContent = app.data.teacher.name + ' · ' + app.data.teacher.tuitionName;
+    document.getElementById('tuitionNameTop').textContent = app.data.teacher.tuitionName;
+    err.textContent = '';
+  } else {
+    const s = app.data.students.find(x => x.id.toLowerCase() === id.toLowerCase() && x.password === pass);
+    if (s) {
+      app.currentStudent = s;
+      showScreen('studentScreen');
+      initStudent();
+      err.textContent = '';
+    } else {
+      err.textContent = '❌ Wrong ID or Password!';
+    }
+  }
+}
+
+function doLogout() {
+  showScreen('loginScreen');
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPass').value = '';
+  switchTab('dashboard');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════
+function switchTab(tab) {
+  ['dashboard','students','analytics','whatsapp','settings'].forEach(t => {
+    document.getElementById('tab-content-' + t).style.display = t===tab ? 'block' : 'none';
+    document.getElementById('nav-' + t).classList.toggle('active', t===tab);
+  });
+  if (tab === 'analytics') renderAnalytics();
+  if (tab === 'whatsapp') { renderWAScreen(); loadWATemplate(); }
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function renderDashboard() {
+  // Last date banner
+  const ld = app.data.teacher.feeLastDate;
+  const bannerEl = document.getElementById('lastdate-banner');
+  if (ld) {
+    bannerEl.innerHTML = `
+      <div class="lastdate-banner">
+        <span class="ld-icon">📅</span>
+        <div>
+          <div class="ld-title">Fee Last Date</div>
+          <div class="ld-date">${ld}</div>
+        </div>
+        <button class="icon-btn" onclick="openLastDateEdit()" style="margin-left:auto">✏️</button>
+      </div>`;
+  } else {
+    bannerEl.innerHTML = '';
+  }
+  const s = app.data.students;
+  const paid = s.filter(x=>x.status==='paid').length;
+  const due = s.filter(x=>x.status==='due'||x.status==='partial').length;
+  const overdue = s.filter(x=>x.status==='overdue').length;
+  const thisMonthKey = new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const collected = app.data.payments.filter(p=>p.month===thisMonthKey).reduce((a,p)=>a+p.amount,0);
+  const totalExpected = s.reduce((a,st)=>a+st.fee,0);
+  const collectionRate = totalExpected > 0 ? Math.round((collected/totalExpected)*100) : 0;
+  const pending = totalExpected - collected;
+
+  document.getElementById('stat-total').textContent = s.length;
+  document.getElementById('stat-collected').textContent = '₹'+collected.toLocaleString('en-IN');
+  document.getElementById('stat-pending').textContent = due;
+  document.getElementById('stat-overdue').textContent = overdue;
+
+  // Monthly summary bar
+  const now2 = new Date();
+  document.getElementById('dash-month-label').textContent = now2.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  document.getElementById('dash-month-collected').textContent = '₹'+collected.toLocaleString('en-IN');
+  document.getElementById('dash-month-pending').textContent = '₹'+Math.max(0,pending).toLocaleString('en-IN')+' pending';
+  document.getElementById('dash-rate').textContent = collectionRate+'%';
+
+  // Student count badge
+  const badge = document.getElementById('nav-stu-count');
+  if (badge) { badge.textContent = s.length; badge.style.display = s.length ? 'inline' : 'none'; }
+
+  const recent = [...app.data.payments].reverse().slice(0,5);
+  const rEl = document.getElementById('recent-payments');
+  if (!recent.length) { rEl.innerHTML = '<div class="empty-state"><div class="empty-icon">💸</div><p>Koi payment nahi hui abhi</p></div>'; }
+  else rEl.innerHTML = recent.map(p => `
+    <div class="history-item">
+      <div class="h-left">
+        <div class="h-name">${p.studentName}</div>
+        <div class="h-date">${p.date} · ${p.month} · ${p.mode}</div>
+      </div>
+      <div class="h-actions">
+        <div class="h-amount">+₹${p.amount.toLocaleString('en-IN')}</div>
+        <button class="btn-sm btn-receipt" onclick="showReceipt('${p.id}')">🧾</button>
+      </div>
+    </div>`).join('');
+
+  const nEl = document.getElementById('dash-notices');
+  if (!app.data.notices.length) nEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>No notices</p></div>';
+  else nEl.innerHTML = app.data.notices.slice(0,3).map((n,i)=>{
+    const expiryTag = n.expiryDate ? `<span style="font-size:10px;background:rgba(245,166,35,0.15);color:var(--gold);border-radius:6px;padding:2px 7px;font-weight:700">⏳ ${new Date(n.expiryDate).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</span>` : '';
+    return `<div class="notice-card" style="position:relative;padding-right:44px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><div class="notice-title" style="margin:0">📢 ${n.title}</div>${expiryTag}</div><div class="notice-body">${n.body}</div><div class="notice-date">${n.date}</div><button onclick="deleteNotice(${i})" style="position:absolute;top:10px;right:10px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:8px;width:28px;height:28px;font-size:13px;cursor:pointer;">🗑️</button></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  STUDENTS
+// ══════════════════════════════════════════
+function setStudentFilter(f, el) {
+  app.studentFilter = f;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderStudents();
+}
+
+function setClassFilter(f, el) {
+  app.classFilter = f;
+  document.querySelectorAll('#class-filter-tabs .filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderStudents();
+}
+
+const CLASS_ORDER = ['Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+
+function renderStudents() {
+  const q = document.getElementById('studentSearch').value.toLowerCase();
+  let list = app.data.students.filter(s =>
+    s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || s.cls.toLowerCase().includes(q)
+  );
+  if (app.studentFilter !== 'all') list = list.filter(s => s.status === app.studentFilter);
+  if (app.classFilter !== 'all') list = list.filter(s => s.cls === app.classFilter);
+
+  const el = document.getElementById('student-list');
+  if (!list.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><p>Koi student nahi mila</p></div>'; return; }
+
+  function studentCard(s) {
+    ensureMonthlyFees(s);
+    const isPartial = s.status === 'partial';
+    const ayKeys2 = getAcademicMonthKeys(getAcademicYear());
+    const paidSoFar = isPartial ? ayKeys2.reduce((sum,k)=>{ const mf=s.monthlyFees[k]; return sum+(mf&&mf.status==='partial'?(mf.paid||0):0); },0) : 0;
+    const remaining = isPartial ? (s.fee - paidSoFar) : 0;
+    const pct = isPartial && s.fee > 0 ? Math.round((paidSoFar/s.fee)*100) : 0;
+
+    // Monthly progress dots
+    const ay = getAcademicYear();
+    const keys = getAcademicMonthKeys(ay);
+    const dots = keys.map(k => {
+      const st = s.monthlyFees[k]?.status || 'due';
+      const col = st==='paid'?'#4ade80': st==='partial'?'#60a5fa': st==='overdue'?'#f87171':'rgba(255,255,255,0.15)';
+      return `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin:1px;" title="${k}: ${st}"></span>`;
+    }).join('');
+    const paidMonths = keys.filter(k=>s.monthlyFees[k]?.status==='paid').length;
+
+    return `
+    <div class="student-card" onclick="openStudentDetail('${s.id}')" style="cursor:pointer">
+      <div class="student-avatar">${s.photo ? `<img src="${s.photo}" alt="${s.name[0]}">` : s.name[0]}</div>
+      <div class="student-info">
+        <div class="student-name">${s.name}</div>
+        <div class="student-id">${s.id} · ${s.cls}</div>
+        <div class="student-fee">
+          <span class="badge badge-${s.status}">${s.status === 'partial' ? 'PARTIAL' : s.status.toUpperCase()}</span>
+          ₹${s.fee}/mo
+          ${isPartial ? `· <span style="color:var(--blue);font-size:11px">Paid ₹${paidSoFar} · <span style="color:var(--orange)">Baki ₹${remaining}</span></span>` : `· Total: ₹${s.totalPaid.toLocaleString('en-IN')}`}
+        </div>
+        ${isPartial ? `<div style="margin-top:6px"><div style="height:4px;background:var(--border2);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--blue),#818cf8);border-radius:4px"></div></div></div>` : ''}
+        <div style="margin-top:7px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+          ${dots}
+          <span style="font-size:10px;color:var(--muted);font-weight:600;margin-left:2px">${paidMonths}/12 months</span>
+        </div>
+      </div>
+      <div class="card-actions" style="flex-direction:column;gap:5px" onclick="event.stopPropagation()">
+        <button class="btn-sm btn-pay" onclick="openFeeModal('${s.id}')" title="Collect Fee">💰</button>
+        <button class="btn-sm btn-wa" onclick="sendWAToStudent('${s.id}')" title="WhatsApp">📲</button>
+        <button class="btn-sm btn-edit" onclick="openEditStudent('${s.id}')" title="Edit">✏️</button>
+        <button class="btn-sm btn-del" onclick="deleteStudent('${s.id}')" title="Delete">🗑️</button>
+      </div>
+    </div>`;
+  }
+
+  // If a specific class is selected, just show flat list
+  if (app.classFilter !== 'all') {
+    el.innerHTML = list.map(studentCard).join('');
+    return;
+  }
+
+  // Group by class (Class 6–12 first, then others)
+  const grouped = {};
+  list.forEach(s => {
+    const cls = s.cls || 'Other';
+    if (!grouped[cls]) grouped[cls] = [];
+    grouped[cls].push(s);
+  });
+
+  const sortedKeys = [
+    ...CLASS_ORDER.filter(c => grouped[c]),
+    ...Object.keys(grouped).filter(c => !CLASS_ORDER.includes(c))
+  ];
+
+  el.innerHTML = sortedKeys.map(cls => {
+    const count = grouped[cls].length;
+    const paid = grouped[cls].filter(s=>s.status==='paid').length;
+    return `
+      <div class="class-group-header">
+        <span class="class-group-title">📚 ${cls}</span>
+        <span class="class-group-meta">${count} student${count>1?'s':''} · ✅ ${paid} paid</span>
+      </div>
+      ${grouped[cls].map(studentCard).join('')}
+    `;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  const payments = [...app.data.payments].reverse();
+  if (!payments.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📜</div><p>Koi payment history nahi</p></div>'; return; }
+  el.innerHTML = payments.map(p => `
+    <div class="history-item">
+      <div class="h-left">
+        <div class="h-name">${p.studentName}</div>
+        <div class="h-date">${p.date} · ${p.month} · ${p.mode}${p.note?' · '+p.note:''}</div>
+      </div>
+      <div class="h-actions">
+        <div class="h-amount">+₹${p.amount.toLocaleString('en-IN')}</div>
+        <button class="btn-sm btn-receipt" onclick="showReceipt('${p.id}')">🧾</button>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════
+function renderSettings() {
+  document.getElementById('tid-show').textContent = app.data.teacher.id;
+  document.getElementById('fee-show').textContent = '₹'+app.data.teacher.defaultFee+'/month';
+  document.getElementById('tname-show').textContent = app.data.teacher.tuitionName;
+  document.getElementById('lastdate-show').textContent = app.data.teacher.feeLastDate || 'Set Nahi';
+  renderFBCard();
+}
+
+// ══════════════════════════════════════════
+//  STUDENT DETAIL MODAL
+// ══════════════════════════════════════════
+function openStudentDetail(id) {
+  const s = app.data.students.find(x => x.id === id);
+  if (!s) return;
+  ensureMonthlyFees(s);
+
+  // Avatar
+  const avaEl = document.getElementById('detail-avatar');
+  if (s.photo) {
+    avaEl.innerHTML = `<img src="${s.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`;
+  } else {
+    avaEl.textContent = s.name[0];
+    avaEl.style.fontSize = '28px';
+  }
+
+  document.getElementById('detail-name').textContent = s.name;
+  document.getElementById('detail-sub').textContent = s.id + ' · ' + s.cls + ' · ' + s.subject;
+
+  // Info grid
+  const statusColor = { paid:'var(--green)', due:'var(--orange)', overdue:'var(--red)', partial:'var(--blue)' };
+  const ayKeys = getAcademicMonthKeys(getAcademicYear());
+  const paidMonths = ayKeys.filter(k => s.monthlyFees[k]?.status === 'paid').length;
+  document.getElementById('detail-grid').innerHTML = `
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Status</div>
+      <div style="font-size:15px;font-weight:800;color:${statusColor[s.status]||'var(--muted)'};margin-top:3px">${s.status.toUpperCase()}</div>
+    </div>
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Monthly Fee</div>
+      <div style="font-size:15px;font-weight:800;color:var(--gold);margin-top:3px">₹${s.fee.toLocaleString('en-IN')}</div>
+    </div>
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Total Paid</div>
+      <div style="font-size:15px;font-weight:800;color:var(--green);margin-top:3px">₹${s.totalPaid.toLocaleString('en-IN')}</div>
+    </div>
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Months Paid</div>
+      <div style="font-size:15px;font-weight:800;color:var(--blue);margin-top:3px">${paidMonths}/12</div>
+    </div>
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Phone</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:3px">${s.phone || '—'}</div>
+    </div>
+    <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px">Joined</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:3px">${s.joinDate || '—'}</div>
+    </div>
+  `;
+
+  // Month dots with labels
+  const AY_SHORT2 = ['Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'];
+  document.getElementById('detail-dots').innerHTML = ayKeys.map((k, i) => {
+    const st = s.monthlyFees[k]?.status || 'due';
+    const col = st==='paid'?'#4ade80': st==='partial'?'#60a5fa': st==='overdue'?'#f87171':'rgba(255,255,255,0.12)';
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+      <div style="width:12px;height:12px;border-radius:50%;background:${col}"></div>
+      <div style="font-size:8px;color:var(--muted2);font-weight:600">${AY_SHORT2[i]}</div>
+    </div>`;
+  }).join('');
+
+  // Wire buttons
+  document.getElementById('detail-pay-btn').onclick = () => { closeModal('studentDetailModal'); openFeeModal(id); };
+  document.getElementById('detail-wa-btn').onclick = () => { closeModal('studentDetailModal'); sendWAToStudent(id); };
+  document.getElementById('detail-edit-btn').onclick = () => { closeModal('studentDetailModal'); openEditStudent(id); };
+  document.getElementById('detail-del-btn').onclick = () => { closeModal('studentDetailModal'); deleteStudent(id); };
+  document.getElementById('detail-receipts-btn').onclick = () => {
+    closeModal('studentDetailModal');
+    // Show history filtered to this student
+    switchTab('settings');
+    const histEl = document.getElementById('history-list');
+    histEl.style.display = 'block';
+    const payments = [...app.data.payments].filter(p=>p.studentId===id).reverse();
+    if (!payments.length) { histEl.innerHTML = '<div class="empty-state"><div class="empty-icon">🧾</div><p>Koi receipt nahi</p></div>'; }
+    else histEl.innerHTML = payments.map(p => `
+      <div class="history-item">
+        <div class="h-left">
+          <div class="h-name">${p.studentName}</div>
+          <div class="h-date">${p.date} · ${p.month} · ${p.mode}</div>
+        </div>
+        <div class="h-actions">
+          <div class="h-amount">+₹${p.amount.toLocaleString('en-IN')}</div>
+          <button class="btn-sm btn-receipt" onclick="showReceipt('${p.id}')">🧾</button>
+        </div>
+      </div>`).join('');
+    histEl.scrollIntoView({behavior:'smooth'});
+  };
+
+  openModal('studentDetailModal');
+}
+
+// ══════════════════════════════════════════
+//  ADD / EDIT STUDENT
+// ══════════════════════════════════════════
+function genStudentId() { return 'STU'+String(app.data.students.length+1).padStart(3,'0'); }
+
+function openAddStudent() {
+  app.editStudentId = null;
+  currentPhotoBase64 = null;
+  document.getElementById('studentModalTitle').textContent = 'Naya Student Add Karein';
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-sid').value = genStudentId();
+  document.getElementById('inp-class').value='';
+  document.getElementById('inp-subject').value='';
+  document.getElementById('inp-fee').value = app.data.teacher.defaultFee;
+  document.getElementById('inp-phone').value='';
+  document.getElementById('inp-pass').value='';
+  document.getElementById('inp-status').value='due';
+  document.getElementById('inp-photo').value='';
+  document.getElementById('photo-preview-box').innerHTML = 'S';
+  document.getElementById('photo-hint').textContent = 'JPG/PNG · Max 1MB';
+  openModal('studentModal');
+}
+
+function openEditStudent(id) {
+  const s = app.data.students.find(x=>x.id===id); if(!s) return;
+  app.editStudentId = id;
+  currentPhotoBase64 = s.photo || null;
+  document.getElementById('studentModalTitle').textContent = 'Student Edit Karein';
+  document.getElementById('inp-name').value=s.name;
+  document.getElementById('inp-sid').value=s.id;
+  document.getElementById('inp-class').value=s.cls;
+  document.getElementById('inp-subject').value=s.subject;
+  document.getElementById('inp-fee').value=s.fee;
+  document.getElementById('inp-phone').value=s.phone;
+  document.getElementById('inp-pass').value=s.password;
+  document.getElementById('inp-status').value=s.status;
+  document.getElementById('inp-photo').value='';
+  const pb = document.getElementById('photo-preview-box');
+  if (s.photo) { pb.innerHTML=`<img src="${s.photo}" alt="photo">`; document.getElementById('photo-hint').textContent='✅ Photo set hai'; }
+  else { pb.innerHTML=s.name[0]; document.getElementById('photo-hint').textContent='JPG/PNG · Max 1MB'; }
+  openModal('studentModal');
+}
+
+function saveStudent() {
+  const name = document.getElementById('inp-name').value.trim();
+  if(!name){ alert('Name zaroori hai!'); return; }
+  const passInput = document.getElementById('inp-pass').value.trim();
+  const finalPass = passInput || 'pass123';
+  if (passInput) {
+    const fakeErr = { textContent: '' };
+    if (!validatePassword(passInput, fakeErr)) { alert(fakeErr.textContent); return; }
+  }
+  const obj = {
+    id: document.getElementById('inp-sid').value,
+    name, cls:document.getElementById('inp-class').value.trim()||'-',
+    subject:document.getElementById('inp-subject').value.trim()||'-',
+    fee:parseInt(document.getElementById('inp-fee').value)||app.data.teacher.defaultFee,
+    phone:document.getElementById('inp-phone').value.trim(),
+    password: finalPass,
+    status:document.getElementById('inp-status').value,
+    photo: currentPhotoBase64 || null,
+    totalPaid:0, joinDate:new Date().toLocaleDateString('en-IN',{month:'short',year:'numeric'})
+  };
+  if(app.editStudentId) {
+    const idx = app.data.students.findIndex(x=>x.id===app.editStudentId);
+    obj.totalPaid=app.data.students[idx].totalPaid;
+    obj.joinDate=app.data.students[idx].joinDate;
+    obj.monthlyFees=app.data.students[idx].monthlyFees||{};
+    if(!currentPhotoBase64) obj.photo = app.data.students[idx].photo || null;
+    app.data.students[idx]=obj;
+    ensureMonthlyFees(app.data.students[idx]);
+    showToast('✅ Student update ho gaya!');
+  } else {
+    app.data.students.push(obj);
+    ensureMonthlyFees(obj);
+    showToast('✅ Naya student add ho gaya!');
+  }
+  saveData();
+  closeModal('studentModal'); renderStudents(); renderDashboard();
+}
+
+function deleteStudent(id) {
+  if(!confirm('Kya aap sach mein is student ko delete karna chahte hain?')) return;
+  app.data.students = app.data.students.filter(s=>s.id!==id);
+  app.data.payments = app.data.payments.filter(p=>p.studentId!==id);
+  saveData();
+  renderStudents(); renderDashboard(); renderHistory();
+  showToast('🗑️ Student delete ho gaya');
+}
+
+// ══════════════════════════════════════════
+//  ACADEMIC YEAR HELPERS
+// ══════════════════════════════════════════
+const AY_MONTHS = ['March','April','May','June','July','August','September','October','November','December','January','February'];
+const AY_SHORT  = ['Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'];
+
+function getAcademicYear() {
+  const now = new Date();
+  const m = now.getMonth() + 1; // 1-12
+  const y = now.getFullYear();
+  const startYear = (m >= 3) ? y : y - 1;
+  return startYear;
+}
+
+function getAcademicMonthKeys(startYear) {
+  // March YYYY … December YYYY, January YYYY+1, February YYYY+1
+  return AY_MONTHS.map((mn, i) => {
+    const yr = (i <= 9) ? startYear : startYear + 1; // Mar-Dec = startYear, Jan-Feb = startYear+1
+    return mn + ' ' + yr;
+  });
+}
+
+function ensureMonthlyFees(s) {
+  if (!s.monthlyFees) s.monthlyFees = {};
+  const keys = getAcademicMonthKeys(getAcademicYear());
+  keys.forEach(k => {
+    if (!s.monthlyFees[k]) s.monthlyFees[k] = { status:'due', paid:0 };
+  });
+}
+
+// ══════════════════════════════════════════
+//  FEE COLLECTION
+// ══════════════════════════════════════════
+function openFeeModal(id) {
+  app.collectingStudentId = id;
+  app.selectedFeeMonth = null;
+  const s = app.data.students.find(x=>x.id===id);
+  ensureMonthlyFees(s);
+
+  document.getElementById('fee-modal-name').textContent = s.name;
+  document.getElementById('fee-modal-info').textContent = s.id+' · '+s.cls+' · Fee: ₹'+s.fee+'/month';
+
+  const ay = getAcademicYear();
+  document.getElementById('ay-label').textContent = '📅 Academic Year '+ay+'–'+(ay+1).toString().slice(-2);
+
+  // Build month grid — split into Term 1 (Mar-Aug) and Term 2 (Sep-Feb)
+  const keys = getAcademicMonthKeys(ay);
+  const grid = document.getElementById('month-grid');
+
+  function buildTermCells(startIdx, endIdx) {
+    return keys.slice(startIdx, endIdx+1).map((key, j) => {
+      const i = startIdx + j;
+      const mf = s.monthlyFees[key];
+      let cls = 'mc-due', icon = '⏳', amtTxt = 'Due';
+      if (mf.status === 'paid')    { cls='mc-paid';    icon='✅'; amtTxt='₹'+mf.paid; }
+      if (mf.status === 'partial') { cls='mc-partial'; icon='💳'; amtTxt='₹'+mf.paid+' pd'; }
+      if (mf.status === 'overdue') { cls='mc-overdue'; icon='🔴'; amtTxt='Overdue'; }
+      return `<div class="month-cell ${cls}" id="mc-${i}" onclick="selectFeeMonth('${key}',${i})">
+        <div class="mc-name">${AY_SHORT[i]}</div>
+        <span class="mc-icon">${icon}</span>
+        <div class="mc-amt">${amtTxt}</div>
+      </div>`;
+    }).join('');
+  }
+
+  grid.innerHTML = `
+    <div class="term-label">📗 Term 1 — Mar to Aug</div>
+    <div class="term-grid">${buildTermCells(0,5)}</div>
+    <div class="term-label" style="margin-top:10px">📘 Term 2 — Sep to Feb</div>
+    <div class="term-grid">${buildTermCells(6,11)}</div>
+  `;
+
+  // Hide form fields until month is selected
+  document.getElementById('fee-form-area').style.display='none';
+  document.getElementById('selected-month-box').style.display='none';
+
+  document.getElementById('inp-feenote').value='';
+  document.getElementById('inp-paymode').value='Cash';
+  // Set today as default date
+  const todayStr = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-feedate').value = todayStr;
+  openModal('feeModal');
+}
+
+function selectFeeMonth(monthKey, idx) {
+  const s = app.data.students.find(x=>x.id===app.collectingStudentId);
+  const mf = s.monthlyFees[monthKey];
+
+  document.querySelectorAll('.month-cell').forEach(c=>c.classList.remove('mc-selected'));
+  document.getElementById('mc-'+idx).classList.add('mc-selected');
+
+  app.selectedFeeMonth = monthKey;
+  document.getElementById('inp-feemonth').value = monthKey;
+
+  const smb = document.getElementById('selected-month-box');
+  smb.style.display = 'block';
+  document.getElementById('smb-month').textContent = '📅 '+monthKey;
+
+  const track = document.getElementById('smb-track');
+  const badge = document.getElementById('smb-status-badge');
+  const formArea = document.getElementById('fee-form-area');
+
+  if (mf.status === 'paid') {
+    badge.innerHTML = '<span class="badge badge-paid">✅ PAID</span>';
+    document.getElementById('smb-detail').textContent = 'Yeh mahina pehle hi paid hai — ₹'+mf.paid+' received';
+    track.style.display='none';
+    formArea.style.display='none';
+  } else if (mf.status === 'partial') {
+    const remaining = s.fee - mf.paid;
+    badge.innerHTML = '<span class="badge badge-partial">💳 PARTIAL</span>';
+    document.getElementById('smb-detail').textContent = '₹'+mf.paid+' paid · ₹'+remaining+' baki hai';
+    const pct = Math.round((mf.paid/s.fee)*100);
+    track.style.display='block';
+    document.getElementById('smb-fill').style.width = pct+'%';
+    document.getElementById('inp-feeamt').value = remaining;
+    formArea.style.display='block';
+  } else {
+    badge.innerHTML = mf.status==='overdue'
+      ? '<span class="badge badge-overdue">🔴 OVERDUE</span>'
+      : '<span class="badge badge-due">⏳ DUE</span>';
+    document.getElementById('smb-detail').textContent = '₹'+s.fee+' baki hai';
+    track.style.display='none';
+    document.getElementById('inp-feeamt').value = s.fee;
+    formArea.style.display='block';
+  }
+}
+
+function collectFee() {
+  const s = app.data.students.find(x=>x.id===app.collectingStudentId);
+  const monthKey = app.selectedFeeMonth;
+  if (!monthKey) { alert('Pehle ek mahina chunein!'); return; }
+
+  const mf = s.monthlyFees[monthKey];
+  if (mf.status === 'paid') { alert('Yeh mahina pehle hi paid hai!'); return; }
+
+  const amt = parseInt(document.getElementById('inp-feeamt').value);
+  if (!amt || amt <= 0) { alert('Valid amount likhein!'); return; }
+
+  const prevPaid = mf.paid || 0;
+  const newTotal = prevPaid + amt;
+  const isFullNow = newTotal >= s.fee;
+
+  const payId = 'PAY' + Date.now();
+  const payment = {
+    id: payId,
+    studentId:s.id, studentName:s.name, amount:amt,
+    month: monthKey,
+    mode: document.getElementById('inp-paymode').value,
+    date: (()=>{
+      const d = document.getElementById('inp-feedate').value;
+      if (d) return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+      return new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    })(),
+    note: document.getElementById('inp-feenote').value,
+    isPartial: !isFullNow,
+    partialPaid: newTotal,
+    totalFee: s.fee
+  };
+
+  app.data.payments.push(payment);
+  s.totalPaid += amt;
+
+  // Update monthlyFees for this month
+  s.monthlyFees[monthKey] = { status: isFullNow ? 'paid' : 'partial', paid: newTotal };
+
+  // Update student overall status based on CURRENT month
+  const ay = getAcademicYear();
+  const keys = getAcademicMonthKeys(ay);
+  const now2 = new Date();
+  const monthNames2 = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const curMonthKey2 = monthNames2[now2.getMonth()] + ' ' + now2.getFullYear();
+  const curMF2 = s.monthlyFees[curMonthKey2] || { status: 'due', paid: 0 };
+
+  // Status based on current month first, then overall
+  if (curMF2.status === 'paid') s.status = 'paid';
+  else if (curMF2.status === 'partial') s.status = 'partial';
+  else {
+    const anyOverdue = keys.some(k => s.monthlyFees[k]?.status === 'overdue');
+    if (anyOverdue) s.status = 'overdue';
+    else s.status = 'due';
+  }
+
+  saveData();
+  closeModal('feeModal');
+  renderDashboard(); renderStudents(); renderHistory();
+
+  const remaining = s.fee - newTotal;
+  if (!isFullNow) showToast(`💳 ₹${amt} mila — ₹${remaining} baki (${monthKey})`, 'info');
+  else showToast('✅ ₹'+amt+' — '+monthKey+' fully paid! 🎉');
+  setTimeout(() => showReceipt(payId), 400);
+}
+
+// ══════════════════════════════════════════
+//  RECEIPT
+// ══════════════════════════════════════════
+function showReceipt(payId) {
+  const p = app.data.payments.find(x=>x.id===payId);
+  if(!p) return;
+  const s = app.data.students.find(x=>x.id===p.studentId);
+  app.currentReceiptPayment = p;
+  const receiptNo = 'RCP-' + (payId.replace('PAY','').slice(-6));
+
+  document.getElementById('receipt-content').innerHTML = `
+    <div class="receipt-header">
+      <div class="receipt-logo">🎓 ${app.data.teacher.tuitionName}</div>
+      <div class="receipt-sub">Official Payment Receipt</div>
+    </div>
+    <div class="receipt-row"><span class="lbl">Receipt No.</span><span class="val">${receiptNo}</span></div>
+    <div class="receipt-row"><span class="lbl">Date</span><span class="val">${p.date}</span></div>
+    <div class="receipt-row"><span class="lbl">Student Name</span><span class="val">${p.studentName}</span></div>
+    <div class="receipt-row"><span class="lbl">Student ID</span><span class="val">${p.studentId}</span></div>
+    ${s ? `<div class="receipt-row"><span class="lbl">Class</span><span class="val">${s.cls}</span></div>` : ''}
+    <div class="receipt-row"><span class="lbl">Fee Month</span><span class="val">${p.month}</span></div>
+    <div class="receipt-row"><span class="lbl">Payment Mode</span><span class="val">${p.mode}</span></div>
+    ${p.note ? `<div class="receipt-row"><span class="lbl">Note</span><span class="val">${p.note}</span></div>` : ''}
+    <div class="receipt-total">
+      <span class="lbl">Amount Paid</span>
+      <span class="val">₹${p.amount.toLocaleString('en-IN')}</span>
+    </div>
+    ${p.isPartial ? `
+    <div style="background:#fff8e7;border:1px solid #f0c060;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:#7a5800;">
+      ⚠️ <strong>Partial Payment</strong> — Is mahine ₹${p.partialPaid?.toLocaleString('en-IN')} mila, ₹${(p.totalFee-p.partialPaid)?.toLocaleString('en-IN')} abhi baki hai.
+    </div>` : ''}
+    <div class="receipt-stamp">${p.isPartial ? '⏳ Partial Payment Received' : '✅ Payment Confirmed'}</div>
+    <div class="receipt-id">${app.data.teacher.tuitionName} · Thank You!</div>
+  `;
+  openModal('receiptModal');
+}
+
+function printReceipt() {
+  const content = document.getElementById('receipt-content').innerHTML;
+  const w = window.open('','_blank');
+  w.document.write(`
+    <html><head><title>Receipt</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+      body{font-family:'DM Sans',sans-serif;background:#fff;color:#1a1a2e;padding:30px;max-width:400px;margin:0 auto;}
+      .receipt-header{text-align:center;border-bottom:2px dashed #e0e0e0;padding-bottom:16px;margin-bottom:16px;}
+      .receipt-logo{font-size:22px;font-weight:800;color:#e8a830;font-family:'Playfair Display',serif;}
+      .receipt-sub{font-size:11px;color:#888;margin-top:2px;letter-spacing:.5px;text-transform:uppercase;}
+      .receipt-row{display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px;}
+      .receipt-row .lbl{color:#666;} .receipt-row .val{font-weight:600;}
+      .receipt-total{background:#f8f3e8;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:12px;border:1px solid #e8d9a0;}
+      .receipt-total .lbl{font-weight:700;font-size:14px;} .receipt-total .val{font-weight:800;font-size:20px;color:#e8a830;font-family:'Playfair Display',serif;}
+      .receipt-stamp{text-align:center;margin-top:16px;font-size:11px;color:#aaa;}
+      .receipt-id{font-size:10px;color:#bbb;margin-top:4px;letter-spacing:.5px;text-align:center;}
+      @media print{body{padding:10px}}
+    </style></head><body>${content}<script>window.onload=()=>window.print();<\/script></body></html>
+  `);
+  w.document.close();
+}
+
+function shareReceiptWA() {
+  const p = app.currentReceiptPayment;
+  if(!p) return;
+  const s = app.data.students.find(x=>x.id===p.studentId);
+  const msg = `🧾 *Payment Receipt - ${app.data.teacher.tuitionName}*\n\n` +
+    `👦 Student: ${p.studentName}\n` +
+    `📚 Class: ${s ? s.cls : '-'}\n` +
+    `📅 Month: ${p.month}\n` +
+    `💰 Amount: ₹${p.amount.toLocaleString('en-IN')}\n` +
+    `💳 Mode: ${p.mode}\n` +
+    `📆 Date: ${p.date}\n\n` +
+    `✅ Payment received. Thank you! 🙏`;
+
+  const phone = s && s.phone ? s.phone.replace(/\D/g,'') : '';
+  const url = `https://wa.me/${phone ? '91'+phone : ''}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+// ══════════════════════════════════════════
+//  WHATSAPP
+// ══════════════════════════════════════════
+function renderWAScreen() {
+  const dueStudents = app.data.students.filter(s => s.status === 'due' || s.status === 'overdue' || s.status === 'partial');
+  const el = document.getElementById('wa-student-list');
+  if (!dueStudents.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><p>Sabhi students ne fees de di!</p></div>';
+    return;
+  }
+  el.innerHTML = dueStudents.map(s => {
+    const pendingAmt = s.status === 'partial' ? (s.fee - (s.partialPaid||0)) : s.fee;
+    return `
+    <div class="student-card">
+      <div class="student-avatar">${s.name[0]}</div>
+      <div class="student-info">
+        <div class="student-name">${s.name}</div>
+        <div class="student-id">${s.id} · ${s.cls} · ${s.phone||'No phone'}</div>
+        <div class="student-fee"><span class="badge badge-${s.status}">${s.status==='partial'?'PARTIAL':s.status.toUpperCase()}</span> ₹${pendingAmt} pending</div>
+      </div>
+      <div class="card-actions">
+        <button class="wa-btn" style="padding:8px 12px;font-size:12px" onclick="sendWAToStudent('${s.id}')">📲 Send</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function sendWAToStudent(id) {
+  const s = app.data.students.find(x=>x.id===id);
+  if(!s) return;
+  const msg = getWAMessage(s);
+  const phone = s.phone ? s.phone.replace(/\D/g,'') : '';
+  const url = `https://wa.me/${phone ? '91'+phone : ''}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+  showToast(`📲 ${s.name} ko message open hua!`, 'success');
+}
+
+function sendBulkWA() {
+  const dueStudents = app.data.students.filter(s => s.status === 'due' || s.status === 'overdue' || s.status === 'partial');
+  if (!dueStudents.length) { showToast('🎉 Sabhi ne fees de di!', 'success'); return; }
+  sendWAToStudent(dueStudents[0].id);
+  if (dueStudents.length > 1) {
+    showToast(`📲 ${dueStudents.length} students hain — ek-ek karke bhejein`, 'info');
+  }
+}
+
+// ══════════════════════════════════════════
+//  ANALYTICS
+// ══════════════════════════════════════════
+function renderAnalytics() {
+  const students = app.data.students;
+  const payments = app.data.payments;
+
+  // Summary — no Monthly Target
+  const totalCollected = payments.reduce((a,p)=>a+p.amount,0);
+  const collectionRate = students.length ? Math.round((students.filter(s=>s.status==='paid').length/students.length)*100) : 0;
+  const pendingStudents = students.filter(s=>s.status==='due'||s.status==='overdue'||s.status==='partial').length;
+  document.getElementById('ana-summary').innerHTML = `
+    <div class="ana-card"><div class="ana-val" style="color:var(--gold)">₹${totalCollected>=1000?(totalCollected/1000).toFixed(1)+'K':totalCollected}</div><div class="ana-lbl">Total Collected</div></div>
+    <div class="ana-card"><div class="ana-val" style="color:var(--green)">${collectionRate}%</div><div class="ana-lbl">Collection Rate</div></div>
+    <div class="ana-card"><div class="ana-val" style="color:var(--orange)">${pendingStudents}</div><div class="ana-lbl">Pending</div></div>
+  `;
+
+  // Academic year months collection — March to February
+  const ay = getAcademicYear();
+  const ayKeys = getAcademicMonthKeys(ay);
+  const ayLabels = AY_SHORT.map((s,i) => s + ' ' + (i<=9 ? String(ay).slice(-2) : String(ay+1).slice(-2)));
+  const ayData = ayKeys.map(key => payments.filter(p=>p.month===key).reduce((a,p)=>a+p.amount,0));
+
+  destroyChart('monthlyChart');
+  const ctx1 = document.getElementById('monthlyChart').getContext('2d');
+  // Color: Term1 (Mar-Aug) gold, Term2 (Sep-Feb) blue
+  const barColors = ayData.map((_,i) => i<=5 ? 'rgba(240,192,96,0.8)' : 'rgba(96,165,250,0.8)');
+  const borderColors = ayData.map((_,i) => i<=5 ? 'rgba(240,192,96,1)' : 'rgba(96,165,250,1)');
+  app.charts.monthly = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: ayLabels,
+      datasets:[{ label:'Collection (₹)', data: ayData,
+        backgroundColor: barColors, borderColor: borderColors,
+        borderRadius:6, borderWidth:1 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ ticks:{ color:'rgba(240,242,255,0.45)',
+            callback: v => v >= 1000 ? '₹'+(v/1000)+'K' : '₹'+v
+          }, grid:{color:'rgba(255,255,255,0.05)'}},
+        x:{ ticks:{color:'rgba(240,242,255,0.45)', font:{size:10}}, grid:{display:false}}
+      }
+    }
+  });
+
+  // Status pie
+  const paidC = students.filter(s=>s.status==='paid').length;
+  const partialC = students.filter(s=>s.status==='partial').length;
+  const dueC = students.filter(s=>s.status==='due').length;
+  const overdueC = students.filter(s=>s.status==='overdue').length;
+  destroyChart('statusChart');
+  const ctx2 = document.getElementById('statusChart').getContext('2d');
+  app.charts.status = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels:['Paid','Partial','Due','Overdue'],
+      datasets:[{ data:[paidC,partialC,dueC,overdueC],
+        backgroundColor:['rgba(74,222,128,0.8)','rgba(96,165,250,0.8)','rgba(251,146,60,0.8)','rgba(248,113,113,0.8)'],
+        borderColor:['#4ade80','#60a5fa','#fb923c','#f87171'], borderWidth:2 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'rgba(240,242,255,0.7)', font:{size:12} } } }
+    }
+  });
+
+  // Mode breakdown
+  const modes = {};
+  payments.forEach(p => { modes[p.mode]=(modes[p.mode]||0)+p.amount; });
+  destroyChart('modeChart');
+  const ctx3 = document.getElementById('modeChart').getContext('2d');
+  app.charts.mode = new Chart(ctx3, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(modes),
+      datasets:[{ data:Object.values(modes),
+        backgroundColor:['rgba(96,165,250,0.8)','rgba(167,139,250,0.8)','rgba(74,222,128,0.8)','rgba(240,192,96,0.8)'],
+        borderWidth:2 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'rgba(240,242,255,0.7)', font:{size:12} } } }
+    }
+  });
+
+  // Top students
+  const topEl = document.getElementById('top-students');
+  const sorted = [...students].sort((a,b)=>b.totalPaid-a.totalPaid).slice(0,5);
+  topEl.innerHTML = sorted.map((s,i)=>`
+    <div class="history-item">
+      <div class="h-left">
+        <div class="h-name">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]} ${s.name}</div>
+        <div class="h-date">${s.cls} · ${s.subject}</div>
+      </div>
+      <div class="h-amount">₹${s.totalPaid.toLocaleString('en-IN')}</div>
+    </div>`).join('');
+}
+
+function destroyChart(id) {
+  const key = id.replace('Chart','');
+  if (app.charts[key]) { app.charts[key].destroy(); delete app.charts[key]; }
+}
+
+// ══════════════════════════════════════════
+//  NOTICES
+// ══════════════════════════════════════════
+function sendNotice() {
+  const title=document.getElementById('inp-ntitle').value.trim();
+  const body=document.getElementById('inp-nbody').value.trim();
+  if(!title||!body){ alert('Title aur message dono likhein!'); return; }
+  const expiryDays = document.getElementById('inp-nexpiry').value;
+  let expiryDate = '';
+  if (expiryDays) {
+    const exp = new Date();
+    exp.setDate(exp.getDate() + parseInt(expiryDays));
+    expiryDate = exp.toISOString().split('T')[0];
+  }
+  const notice = { title, body, date: new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) };
+  if (expiryDate) notice.expiryDate = expiryDate;
+  app.data.notices.unshift(notice);
+  saveData();
+  document.getElementById('inp-ntitle').value='';
+  document.getElementById('inp-nbody').value='';
+  document.getElementById('inp-nexpiry').value='';
+  renderDashboard();
+  showToast('📢 Notice bheji gayi!');
+}
+
+// ══════════════════════════════════════════
+//  SETTINGS EDIT
+// ══════════════════════════════════════════
+function openTeacherEdit(){ app.editMode='teacherId'; document.getElementById('editModalTitle').textContent='Teacher ID Change Karein'; document.getElementById('editLabel').textContent='Teacher ID'; document.getElementById('inp-edit').value=app.data.teacher.id; openModal('editModal'); }
+function openFeeEdit(){ app.editMode='fee'; document.getElementById('editModalTitle').textContent='Default Fee Change Karein'; document.getElementById('editLabel').textContent='Monthly Fee (₹)'; document.getElementById('inp-edit').value=app.data.teacher.defaultFee; openModal('editModal'); }
+function openNameEdit(){ app.editMode='name'; document.getElementById('editModalTitle').textContent='Tuition Name Change Karein'; document.getElementById('editLabel').textContent='Tuition Name'; document.getElementById('inp-edit').value=app.data.teacher.tuitionName; openModal('editModal'); }
+function openLastDateEdit(){ app.editMode='lastdate'; document.getElementById('editModalTitle').textContent='Fee Last Date Set Karein'; document.getElementById('editLabel').textContent='Last Date (e.g. 10 May 2026)'; document.getElementById('inp-edit').value=app.data.teacher.feeLastDate||''; openModal('editModal'); }
+
+function togglePwSection() {
+  const sec = document.getElementById('pw-section');
+  const isHidden = sec.style.display === 'none';
+  sec.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) sec.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function saveEdit() {
+  const v=document.getElementById('inp-edit').value.trim();
+  if(!v){ alert('Value zaroori hai!'); return; }
+  if(app.editMode==='teacherId') app.data.teacher.id=v;
+  else if(app.editMode==='fee') app.data.teacher.defaultFee=parseInt(v)||1500;
+  else if(app.editMode==='name') { app.data.teacher.tuitionName=v; document.getElementById('tuitionNameTop').textContent=v; }
+  else if(app.editMode==='lastdate') { app.data.teacher.feeLastDate=v; renderDashboard(); }
+  saveData();
+  closeModal('editModal'); renderSettings();
+  document.getElementById('teacherInfo').textContent = app.data.teacher.name + ' · ' + app.data.teacher.tuitionName;
+  showToast('✅ Settings save ho gayi!');
+}
+
+function exportData() {
+  const csv=['Student ID,Name,Class,Subject,Fee,Status,Total Paid,Phone'];
+  app.data.students.forEach(s=>csv.push(`${s.id},${s.name},${s.cls},${s.subject},${s.fee},${s.status},${s.totalPaid},${s.phone}`));
+  const blob=new Blob([csv.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='students_'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+  showToast('📥 CSV download ho raha hai!');
+}
+
+function stuUploadPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 1.2 * 1024 * 1024) { showToast('❌ Photo 1MB se chota hona chahiye!'); return; }
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const base64 = ev.target.result;
+    // Save in student object
+    const s = app.currentStudent;
+    s.photo = base64;
+    const idx = app.data.students.findIndex(x => x.id === s.id);
+    if (idx !== -1) app.data.students[idx].photo = base64;
+    saveData();
+    // Update avatar on screen
+    const avaEl = document.getElementById('stu-avatar');
+    const topEl = document.getElementById('stu-topbar-icon');
+    const imgTag = `<img src="${base64}" alt="${s.name[0]}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`;
+    avaEl.innerHTML = imgTag;
+    topEl.innerHTML = imgTag;
+    showToast('✅ Photo set ho gaya!');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════
+//  STUDENT MONTHLY DATA
+// ══════════════════════════════════════════
+function toggleStuMonths() {
+  const el = document.getElementById('stu-all-months');
+  const isHidden = el.style.display === 'none';
+  if (isHidden) {
+    renderStuAllMonths();
+    el.style.display = 'block';
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function renderStuAllMonths() {
+  const s = app.currentStudent;
+  const ay = getAcademicYear();
+  const keys = getAcademicMonthKeys(ay);
+  ensureMonthlyFees(s);
+
+  const statusConfig = {
+    paid:    { icon: '✅', label: 'Paid',    cls: 'mc-paid',    color: 'var(--green)',  bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.35)' },
+    partial: { icon: '💳', label: 'Partial', cls: 'mc-partial', color: 'var(--blue)',   bg: 'rgba(96,165,250,0.10)',  border: 'rgba(96,165,250,0.35)' },
+    overdue: { icon: '🔴', label: 'Overdue', cls: 'mc-overdue', color: 'var(--red)',    bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.35)' },
+    due:     { icon: '⏳', label: 'Due',     cls: 'mc-due',     color: 'var(--muted)',  bg: 'var(--glass)',           border: 'var(--border)' }
+  };
+
+  // Figure out current month index in academic year keys
+  const now = new Date();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const curMonthKey = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+  const curIdx = keys.indexOf(curMonthKey); // -1 if not found
+
+  const totalPaid   = keys.reduce((sum, k) => sum + (s.monthlyFees[k]?.paid || 0), 0);
+  const paidMonths  = keys.filter(k => s.monthlyFees[k]?.status === 'paid').length;
+  const partialM    = keys.filter(k => s.monthlyFees[k]?.status === 'partial').length;
+  const overdueM    = keys.filter(k => s.monthlyFees[k]?.status === 'overdue').length;
+  // Due = only current month if it's due/partial (future months are upcoming, not due yet)
+  const dueM = curIdx >= 0 && (s.monthlyFees[keys[curIdx]]?.status === 'due') ? 1 : 0;
+  const totalFee    = (curIdx >= 0 ? curIdx : keys.length) * s.fee + (curIdx >= 0 ? s.fee : 0); // paid months so far
+  const pct         = totalFee > 0 ? Math.min(100, Math.round((totalPaid / totalFee) * 100)) : 0;
+
+  const summaryHtml = `
+    <div style="background:rgba(240,192,96,0.07);border:1px solid rgba(240,192,96,0.25);border-radius:14px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">
+        📊 Academic Year ${ay}–${(ay+1).toString().slice(-2)} Summary
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px;">
+        <div style="color:var(--muted)">💰 Total Paid</div><div style="font-weight:700;color:var(--green);text-align:right">₹${totalPaid.toLocaleString('en-IN')}</div>
+        <div style="color:var(--muted)">✅ Paid Months</div><div style="font-weight:700;color:var(--green);text-align:right">${paidMonths}</div>
+        <div style="color:var(--muted)">💳 Partial</div><div style="font-weight:700;color:var(--blue);text-align:right">${partialM}</div>
+        <div style="color:var(--muted)">🔴 Overdue</div><div style="font-weight:700;color:var(--red);text-align:right">${overdueM}</div>
+        <div style="color:var(--muted)">⏳ Due</div><div style="font-weight:700;color:var(--muted);text-align:right">${dueM}</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:5px">Overall Progress (${pct}%)</div>
+      <div style="height:8px;background:var(--border2);border-radius:8px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--gold),var(--green));border-radius:8px;transition:width .5s ease"></div>
+      </div>
+    </div>`;
+
+  const monthCards = keys.map((key, i) => {
+    const mf  = s.monthlyFees[key] || { status: 'due', paid: 0 };
+    const isPast = curIdx >= 0 && i < curIdx;
+    const isFuture = curIdx >= 0 && i > curIdx;
+    let cfg = statusConfig[mf.status] || statusConfig.due;
+    // Past unpaid months show as faded
+    if (isPast && mf.status === 'due') {
+      cfg = { icon: '—', label: 'Nahi Diya', color: 'var(--muted2)', bg: 'rgba(255,255,255,0.02)', border: 'var(--border)' };
+    }
+    // Future months show lighter
+    const opacity = isFuture ? '0.45' : '1';
+    const amtLine = mf.status === 'paid'    ? `₹${(mf.paid||0).toLocaleString('en-IN')} ✓`
+                  : mf.status === 'partial' ? `Paid: ₹${(mf.paid||0).toLocaleString('en-IN')}<br><span style="color:var(--orange)">Baki: ₹${(s.fee-(mf.paid||0)).toLocaleString('en-IN')}</span>`
+                  : mf.status === 'overdue' ? `₹${s.fee.toLocaleString('en-IN')} overdue`
+                  : isPast ? `—` : `₹${s.fee.toLocaleString('en-IN')} due`;
+    return `
+      <div style="background:${cfg.bg};border:1.5px solid ${cfg.border};border-radius:13px;padding:12px;text-align:center;opacity:${opacity};transition:transform .15s ease" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${AY_SHORT[i]}</div>
+        <div style="font-size:22px;margin:6px 0 4px">${cfg.icon}</div>
+        <div style="font-size:10px;font-weight:700;color:${cfg.color};text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">${cfg.label}</div>
+        <div style="font-size:10px;color:var(--muted);line-height:1.5">${amtLine}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('stu-all-months').innerHTML = summaryHtml + `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      ${monthCards}
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+//  STUDENT SCREEN
+// ══════════════════════════════════════════
+function initStudent() {
+  const s = app.currentStudent;
+  document.getElementById('stu-topbar-name').textContent = s.name;
+  document.getElementById('stu-topbar-id').textContent = s.id + ' · ' + s.cls;
+  const avaEl = document.getElementById('stu-avatar');
+  const topEl = document.getElementById('stu-topbar-icon');
+  if (s.photo) {
+    const imgTag = `<img src="${s.photo}" alt="${s.name[0]}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`;
+    avaEl.innerHTML = imgTag;
+    topEl.innerHTML = imgTag;
+    topEl.textContent = '';
+  } else {
+    avaEl.textContent = s.name[0];
+    topEl.textContent = s.name[0];
+    topEl.style.fontSize = '17px';
+    topEl.style.fontWeight = '800';
+    topEl.style.color = '#fff';
+  }
+  document.getElementById('stu-name').textContent = s.name;
+  document.getElementById('stu-meta').textContent = s.id+' · '+s.cls+' · '+s.subject+' · Joined: '+s.joinDate;
+
+  const myPayments = app.data.payments.filter(p=>p.studentId===s.id);
+  const totalPaid = myPayments.reduce((a,p)=>a+p.amount,0);
+  document.getElementById('stu-total-paid').textContent = '₹'+totalPaid.toLocaleString('en-IN');
+
+  ensureMonthlyFees(s);
+  const stuAyKeys = getAcademicMonthKeys(getAcademicYear());
+
+  // Current month status
+  const now = new Date();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const curMonthKey = monthNames[now.getMonth()] + ' ' + now.getFullYear();
+  const curMF = s.monthlyFees[curMonthKey] || { status: 'due', paid: 0 };
+
+  let dueAmt = '₹0';
+  if (curMF.status === 'partial') dueAmt = '₹' + (s.fee - (curMF.paid || 0)).toLocaleString('en-IN');
+  else if (curMF.status === 'due' || curMF.status === 'overdue') dueAmt = '₹' + s.fee.toLocaleString('en-IN');
+  document.getElementById('stu-due-amt').textContent = dueAmt;
+
+  const paidMonthsCount = stuAyKeys.filter(k=>s.monthlyFees[k]?.status==='paid').length;
+  document.getElementById('stu-months-paid').textContent = paidMonthsCount;
+
+  const curStatus = curMF.status || 'due';
+  const statusMap = { paid:'✅', overdue:'🔴', partial:'💳', due:'⏳' };
+  const labelMap  = { paid:'Paid', overdue:'Overdue', partial:'Partial', due:'Due' };
+  document.getElementById('stu-status-badge').textContent = statusMap[curStatus] || '⏳';
+  document.getElementById('stu-status-text').textContent  = labelMap[curStatus]  || 'Due';
+
+  const notices = document.getElementById('stu-notices');
+  if(!app.data.notices.length) notices.innerHTML='<div class="empty-state"><div class="empty-icon">📢</div><p>No notices yet</p></div>';
+  else notices.innerHTML = app.data.notices.map((n,i)=>{
+    const expiryTag = n.expiryDate ? `<span style="font-size:10px;background:rgba(245,166,35,0.15);color:var(--gold);border-radius:6px;padding:2px 7px;font-weight:700">⏳ ${new Date(n.expiryDate).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</span>` : '';
+    return `<div class="notice-card" style="position:relative;padding-right:44px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><div class="notice-title" style="margin:0">📢 ${n.title}</div>${expiryTag}</div><div class="notice-body">${n.body}</div><div class="notice-date">${n.date}</div></div>`;
+  }).join('');
+
+  const hist = document.getElementById('stu-history');
+  if(!myPayments.length) hist.innerHTML='<div class="empty-state"><div class="empty-icon">💳</div><p>Koi payment nahi hui abhi</p></div>';
+  else hist.innerHTML = [...myPayments].reverse().map(p=>`
+    <div class="history-item" style="flex-direction:column;align-items:flex-start;gap:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
+        <div class="h-left"><div class="h-name">${p.month}</div><div class="h-date">${p.date} · ${p.mode}</div></div>
+        <div class="h-amount">+₹${p.amount.toLocaleString('en-IN')}</div>
+      </div>
+      ${p.note ? `<div style="font-size:12px;color:var(--gold);background:rgba(240,192,96,0.08);border:1px solid rgba(240,192,96,0.2);border-radius:8px;padding:6px 10px;width:100%">📝 ${p.note}</div>` : ''}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  DARK / LIGHT MODE TOGGLE
+// ══════════════════════════════════════════
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  const btn = document.getElementById('themeBtn');
+  const stuBtn = document.getElementById('stuThemeBtn');
+  const icon = isLight ? '☀️' : '🌙';
+  if (btn) btn.textContent = icon;
+  if (stuBtn) stuBtn.textContent = icon;
+  localStorage.setItem('tuitionpro_theme', isLight ? 'light' : 'dark');
+  showToast(isLight ? '☀️ Light mode ON' : '🌙 Dark mode ON', 'info');
+}
+// Apply saved theme on load
+(function(){
+  const saved = localStorage.getItem('tuitionpro_theme');
+  if (saved === 'light') {
+    document.body.classList.add('light');
+    const btn = document.getElementById('themeBtn');
+    const stuBtn = document.getElementById('stuThemeBtn');
+    if (btn) btn.textContent = '☀️';
+    if (stuBtn) stuBtn.textContent = '☀️';
+  }
+})();
+
+// ══════════════════════════════════════════
+//  PASSWORD CHANGE
+// ══════════════════════════════════════════
+function changePassword() {
+  const cur  = document.getElementById('inp-curpass').value.trim();
+  const nw   = document.getElementById('inp-newpass').value.trim();
+  const conf = document.getElementById('inp-confpass').value.trim();
+  const errEl = document.getElementById('pw-error-msg');
+  errEl.classList.remove('show');
+
+  if (!cur || !nw || !conf) {
+    errEl.textContent = '❌ All three fields are required!'; errEl.classList.add('show'); return;
+  }
+  if (cur !== app.data.teacher.password) {
+    errEl.textContent = '❌ Old password is incorrect!'; errEl.classList.add('show'); return;
+  }
+  if (nw.length < 6 || nw.length > 8) {
+    errEl.textContent = '❌ Password must be 6 to 8 characters!'; errEl.classList.add('show'); return;
+  }
+  if (!/[a-zA-Z]/.test(nw)) {
+    errEl.textContent = '❌ Password must contain at least one letter!'; errEl.classList.add('show'); return;
+  }
+  if (!/[0-9]/.test(nw)) {
+    errEl.textContent = '❌ Password must contain at least one number!'; errEl.classList.add('show'); return;
+  }
+  if (nw !== conf) {
+    errEl.textContent = '❌ Passwords do not match!'; errEl.classList.add('show'); return;
+  }
+  app.data.teacher.password = nw;
+  saveData();
+  document.getElementById('inp-curpass').value = '';
+  document.getElementById('inp-newpass').value = '';
+  document.getElementById('inp-confpass').value = '';
+  showToast('🔐 Password changed successfully!');
+}
+
+// ══════════════════════════════════════════
+//  PHOTO UPLOAD
+// ══════════════════════════════════════════
+let currentPhotoBase64 = null;
+
+function handlePhotoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 1.2 * 1024 * 1024) { showToast('❌ Photo 1MB se chota hona chahiye!', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    currentPhotoBase64 = ev.target.result;
+    const preview = document.getElementById('photo-preview-box');
+    preview.innerHTML = `<img src="${currentPhotoBase64}" alt="photo">`;
+    document.getElementById('photo-hint').textContent = '✅ Photo ready!';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════
+//  WA TEMPLATE
+// ══════════════════════════════════════════
+const DEFAULT_WA_TEMPLATE =
+`🙏 Namaste {name} ji,
+
+📚 *{tuition}*
+
+{month} ki fees:
+{status}
+
+Kripya jaldi fees jama karein.
+Shukriya! 🙏`;
+
+function openWATemplateModal() {
+  loadWATemplate();
+  openModal('waTemplateModal');
+}
+
+function loadWATemplate() {
+  const saved = app.data.teacher.waTemplate || DEFAULT_WA_TEMPLATE;
+  document.getElementById('wa-template-input').value = saved;
+  updateWAPreview();
+}
+
+function saveWATemplate() {
+  const t = document.getElementById('wa-template-input').value.trim();
+  if (!t) { showToast('❌ Template khali nahi hona chahiye!'); return; }
+  app.data.teacher.waTemplate = t;
+  saveData();
+  showToast('✅ Template save ho gaya!');
+  updateWAPreview();
+}
+
+function resetWATemplate() {
+  app.data.teacher.waTemplate = DEFAULT_WA_TEMPLATE;
+  document.getElementById('wa-template-input').value = DEFAULT_WA_TEMPLATE;
+  saveData();
+  showToast('↩️ Default template restore ho gaya!');
+  updateWAPreview();
+}
+
+function insertVar(v) {
+  const ta = document.getElementById('wa-template-input');
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  ta.value = ta.value.substring(0, start) + v + ta.value.substring(end);
+  ta.selectionStart = ta.selectionEnd = start + v.length;
+  ta.focus();
+  updateWAPreview();
+}
+
+function updateWAPreview() {
+  const t = document.getElementById('wa-template-input').value;
+  const sampleStudent = app.data.students[0];
+  const name = sampleStudent ? sampleStudent.name : 'Rahul Kumar';
+  const fee  = sampleStudent ? sampleStudent.fee : 1500;
+  const month = new Date().toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+  const preview = t
+    .replace(/{name}/g, name)
+    .replace(/{amount}/g, '₹'+fee)
+    .replace(/{month}/g, month)
+    .replace(/{tuition}/g, app.data.teacher.tuitionName || 'TuitionPro')
+    .replace(/{status}/g, `⏳ *DUE* — ₹${fee}`);
+  document.getElementById('wa-preview-box').textContent = preview || 'Template likhein preview dekhne ke liye...';
+}
+
+function getWAMessage(s) {
+  const customMsg = document.getElementById('bulk-msg') ? document.getElementById('bulk-msg').value.trim() : '';
+  if (customMsg) return customMsg;
+  const template = app.data.teacher.waTemplate || DEFAULT_WA_TEMPLATE;
+  const pendingAmt = s.status === 'partial' ? (s.fee - (s.partialPaid||0)) : s.fee;
+  const month = new Date().toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+  const statusLine = s.status === 'overdue'
+    ? `⚠️ *OVERDUE* — ₹${pendingAmt} baaki hai`
+    : s.status === 'partial'
+    ? `💳 *Partial Paid* — Abhi ₹${pendingAmt} aur baaki hai`
+    : `⏳ *DUE* — ₹${pendingAmt}`;
+  return template
+    .replace(/{name}/g, s.name)
+    .replace(/{amount}/g, '₹'+pendingAmt)
+    .replace(/{month}/g, month)
+    .replace(/{tuition}/g, app.data.teacher.tuitionName || 'TuitionPro')
+    .replace(/{status}/g, statusLine);
+}
+
+// ══════════════════════════════════════════
+//  MODAL HELPERS
+// ══════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); }));
+document.getElementById('loginPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+// ══════════════════════════════════════════
+//  HARDCODED TEACHER ACCOUNTS
+// ══════════════════════════════════════════
+const TEACHER_ACCOUNTS = [
+  { id: 'TEACHER01', password: 'teach123' },
+  { id: 'Amit001',   password: 'moto123'  }
+];
+function isTeacherLogin(id, pass) {
+  return TEACHER_ACCOUNTS.some(t => t.id.toLowerCase() === id.toLowerCase() && t.password === pass);
+}
+
+// ══════════════════════════════════════════
+//  HISTORY TOGGLE
+// ══════════════════════════════════════════
+function toggleHistory() {
+  const el = document.getElementById('history-list');
+  const isHidden = el.style.display === 'none';
+  el.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) { renderHistory(); el.scrollIntoView({behavior:'smooth', block:'start'}); }
+}
+
+// ══════════════════════════════════════════
+//  DELETE NOTICE
+// ══════════════════════════════════════════
+function deleteNotice(idx) {
+  if (!confirm('Delete this notice?')) return;
+  app.data.notices.splice(idx, 1);
+  saveData();
+  renderDashboard();
+  showToast('🗑️ Notice deleted!');
+}
+
+// ══════════════════════════════════════════
+//  FIREBASE CARD IN SETTINGS
+// ══════════════════════════════════════════
+function renderFBCard() {
+  const title  = document.getElementById('fbCardTitle');
+  const status = document.getElementById('fbCardStatus');
+  const dot    = document.getElementById('fbCardDot');
+  if (!title || !status || !dot) return;
+  const saved = localStorage.getItem(FB_CONFIG_KEY);
+  if (fbSyncEnabled && fbDatabase) {
+    title.textContent  = '🔥 Firebase Connected';
+    status.textContent = '✅ Data sabhi phones par real-time sync ho raha hai';
+    dot.style.background = '#2dd4a0';
+  } else if (saved === 'skip') {
+    title.textContent  = '📱 Local Mode';
+    status.textContent = 'Data sirf is phone par — Firebase connect karein sync ke liye';
+    dot.style.background = '#f5a623';
+  } else {
+    title.textContent  = '⚠️ Not Connected';
+    status.textContent = 'Firebase config set karein';
+    dot.style.background = '#f16b6b';
+  }
+}
+
+function manualSyncNow() {
+  if (!fbSyncEnabled || !fbDatabase) {
+    // Show setup screen
+    document.getElementById('firebaseSetupScreen').classList.add('active');
+    return;
+  }
+  showSyncBar('syncing', '🔄 Manual sync shuru...');
+  fbDatabase.ref(FB_DB_PATH).set(app.data)
+    .then(() => {
+      showSyncBar('synced', '✅ Manual sync complete!');
+      showToast('✅ Data sync ho gaya sabhi phones par!');
+      setTimeout(hideSyncBar, 2500);
+    })
+    .catch(err => {
+      showSyncBar('offline', '❌ Sync failed: ' + err.message);
+      setTimeout(hideSyncBar, 3500);
+    });
+}
+</script>
+</body>
+</html>
